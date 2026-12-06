@@ -1,1 +1,2463 @@
+<!DOCTYPE html>
+<html lang="fa" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>ITIL — Interactive 3D Keynote Presentation</title>
 
+  <!-- فونت انگلیسی Inter -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+
+  <!-- Three.js رندرینگ سه‌بعدی -->
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            ivory: '#F7F7F4',
+            charcoal: '#17191C',
+            navy: '#17243B',
+            teal: '#31C6B4',
+            softorange: '#F0A45D',
+          },
+          fontFamily: {
+            sans: ['Estedad', 'Inter', 'sans-serif'],
+            en: ['Inter', 'sans-serif'],
+          }
+        }
+      }
+    }
+  </script>
+
+  <style>
+    @font-face {
+      font-family: 'Estedad';
+      src: url('https://loxup.ir/m/mysite_lxb.ir/cats_image/Estedad-FD-ExtraLight.woff2') format('woff2');
+      font-weight: 200; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Estedad';
+      src: url('https://loxup.ir/m/mysite_lxb.ir/cats_image/Estedad-FD-Light.woff2') format('woff2');
+      font-weight: 300; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Estedad';
+      src: url('https://loxup.ir/m/mysite_lxb.ir/cats_image/Estedad-FD-Regular.woff2') format('woff2');
+      font-weight: 400; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Estedad';
+      src: url('https://loxup.ir/m/mysite_lxb.ir/cats_image/Estedad-FD-Medium.woff2') format('woff2');
+      font-weight: 500; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Estedad';
+      src: url('https://loxup.ir/m/mysite_lxb.ir/cats_image/Estedad-FD-Bold.woff2') format('woff2');
+      font-weight: 700; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Estedad';
+      src: url('https://loxup.ir/m/mysite_lxb.ir/cats_image/Estedad-FD-ExtraBold.woff2') format('woff2');
+      font-weight: 800; font-style: normal; font-display: swap;
+    }
+    @font-face {
+      font-family: 'Estedad';
+      src: url('https://loxup.ir/m/mysite_lxb.ir/cats_image/Estedad-FD-Black.woff2') format('woff2');
+      font-weight: 900; font-style: normal; font-display: swap;
+    }
+
+    :root {
+      --bg-ivory: #F7F7F4;
+      --text-charcoal: #17191C;
+      --brand-navy: #17243B;
+      --accent-teal: #31C6B4;
+      --accent-orange: #F0A45D;
+    }
+
+    * {
+      box-sizing: border-box;
+      user-select: none;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100vw;
+      height: 100vh;
+      overflow: hidden;
+      background-color: #111317;
+      font-family: 'Estedad', 'Inter', sans-serif;
+      color: var(--text-charcoal);
+    }
+
+    /* کانتینر مرکزی برای حفظ دقیق نسبت 16:9 در هر نمایشگر و پروژکتور */
+    #viewport-wrapper {
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: radial-gradient(circle at center, #1E222A 0%, #101216 100%);
+      overflow: hidden;
+    }
+
+    #presentation-stage {
+      width: 1600px;
+      height: 900px;
+      background-color: var(--bg-ivory);
+      position: relative;
+      overflow: hidden;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
+      border-radius: 12px;
+      transform-origin: center center;
+    }
+
+    /* در حالت تمام‌صفحه گوشه‌ها صاف شوند */
+    :fullscreen #presentation-stage,
+    :-webkit-full-screen #presentation-stage {
+      border-radius: 0;
+    }
+
+    /* بوم سه‌بعدی پس‌زمینه */
+    #three-canvas-container {
+      position: absolute;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+    }
+
+    /* لایه محتوای اسلایدها */
+    #slides-layer {
+      position: absolute;
+      inset: 0;
+      z-index: 10;
+    }
+
+    .slide {
+      position: absolute;
+      inset: 0;
+      padding: 56px 76px 84px 76px;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.65s cubic-bezier(0.22, 1, 0.36, 1);
+      transform: translateY(18px) scale(0.99);
+    }
+
+    .slide.active {
+      opacity: 1;
+      visibility: visible;
+      pointer-events: auto;
+      transform: translateY(0) scale(1);
+    }
+
+    .slide.exit-prev {
+      opacity: 0;
+      transform: translateX(35px) scale(0.985);
+    }
+
+    .slide.exit-next {
+      opacity: 0;
+      transform: translateX(-35px) scale(0.985);
+    }
+
+    /* انیمیشن نرم جابه‌جایی محتوای داخلی اسلایدها (اسلاید ۷ و ۱۱) */
+    .step-fade-transition {
+      transition: opacity 0.32s cubic-bezier(0.22, 1, 0.36, 1), transform 0.32s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .step-switching {
+      opacity: 0;
+      transform: translateY(10px);
+    }
+
+    /* انیمیشن پلکانی ورود اجزای اسلاید */
+    .slide .stagger {
+      opacity: 0;
+      transform: translateY(16px);
+      transition: opacity 0.55s cubic-bezier(0.22, 1, 0.36, 1), transform 0.55s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .slide.active .stagger {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    .slide.active .stagger-1 { transition-delay: 0.08s; }
+    .slide.active .stagger-2 { transition-delay: 0.16s; }
+    .slide.active .stagger-3 { transition-delay: 0.24s; }
+    .slide.active .stagger-4 { transition-delay: 0.32s; }
+    .slide.active .stagger-5 { transition-delay: 0.40s; }
+    .slide.active .stagger-6 { transition-delay: 0.48s; }
+
+    /* کارت‌های مینیمال Apple Keynote */
+    .keynote-card {
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(12px);
+      -webkit-backdrop-filter: blur(12px);
+      border: 1px solid rgba(23, 36, 59, 0.08);
+      box-shadow: 0 10px 30px -10px rgba(23, 36, 59, 0.06), 0 2px 6px rgba(23, 36, 59, 0.03);
+      border-radius: 18px;
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .keynote-card:hover {
+      border-color: rgba(49, 198, 180, 0.45);
+      box-shadow: 0 16px 36px -12px rgba(23, 36, 59, 0.10);
+      transform: translateY(-2px);
+    }
+
+    .keynote-card-active {
+      background: #FFFFFF;
+      border: 1.5px solid #31C6B4;
+      box-shadow: 0 18px 40px -12px rgba(49, 198, 180, 0.22);
+      transform: translateY(-3px);
+    }
+
+    /* حفظ جهت LTR برای عبارات انگلیسی */
+    .en-term {
+      direction: ltr;
+      unicode-bidi: isolate;
+      font-family: 'Inter', sans-serif;
+      display: inline-block;
+    }
+
+    /* دکمه‌های تعاملی اسلایدها */
+    .interactive-pill {
+      background: #FFFFFF;
+      border: 1px solid rgba(23, 36, 59, 0.12);
+      color: #17243B;
+      border-radius: 999px;
+      padding: 10px 22px;
+      font-weight: 600;
+      font-size: 16px;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      box-shadow: 0 4px 14px rgba(23, 36, 59, 0.05);
+      transition: all 0.28s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    .interactive-pill:hover {
+      border-color: #31C6B4;
+      background: #F4FCFB;
+      transform: translateY(-1px);
+    }
+
+    .interactive-pill.active-mode {
+      background: #17243B;
+      color: #FFFFFF;
+      border-color: #17243B;
+      box-shadow: 0 8px 20px rgba(23, 36, 59, 0.18);
+    }
+
+    /* نوار کنترل پایین */
+    #hud-controls {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 58px;
+      z-index: 30;
+      padding: 0 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: linear-gradient(to top, rgba(247, 247, 244, 0.94), rgba(247, 247, 244, 0));
+      transition: opacity 0.4s ease;
+    }
+
+    #progress-track {
+      position: absolute;
+      bottom: 0;
+      left: 0;
+      right: 0;
+      height: 4px;
+      background: rgba(23, 36, 59, 0.08);
+      z-index: 40;
+    }
+
+    #progress-bar {
+      height: 100%;
+      width: 6.25%;
+      background: linear-gradient(90deg, #17243B 0%, #31C6B4 100%);
+      transition: width 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    /* نمای کلی اسلایدها (Overview Mode) */
+    #overview-modal {
+      position: absolute;
+      inset: 0;
+      z-index: 50;
+      background: rgba(247, 247, 244, 0.96);
+      backdrop-filter: blur(20px);
+      padding: 44px 64px;
+      display: flex;
+      flex-direction: column;
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(1.03);
+      transition: all 0.35s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+
+    #overview-modal.open {
+      opacity: 1;
+      visibility: visible;
+      transform: scale(1);
+    }
+
+    .overview-item {
+      background: #FFFFFF;
+      border: 1.5px solid rgba(23, 36, 59, 0.1);
+      border-radius: 14px;
+      padding: 16px 18px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      text-align: right;
+    }
+
+    .overview-item:hover {
+      border-color: #31C6B4;
+      transform: translateY(-3px);
+      box-shadow: 0 12px 24px rgba(23, 36, 59, 0.08);
+    }
+
+    .overview-item.current {
+      border-color: #31C6B4;
+      background: #F2FBF9;
+      box-shadow: 0 0 0 3px rgba(49, 198, 180, 0.2);
+    }
+
+    /* انیمیشن ضربان ملایم */
+    @keyframes subtlePulse {
+      0%, 100% { opacity: 1; transform: scale(1); }
+      50% { opacity: 0.65; transform: scale(0.96); }
+    }
+    .pulse-dot {
+      animation: subtlePulse 2.4s infinite ease-in-out;
+    }
+
+    /* باکس پیام غیرمزاحم (جایگزین alert) */
+    #toast-box {
+      position: absolute;
+      top: 24px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-20px);
+      background: #17243B;
+      color: #FFFFFF;
+      padding: 10px 22px;
+      border-radius: 999px;
+      font-size: 14px;
+      font-weight: 500;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 60;
+      transition: all 0.35s ease;
+      box-shadow: 0 10px 25px rgba(23, 36, 59, 0.2);
+    }
+    #toast-box.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+
+<div id="viewport-wrapper">
+  <div id="presentation-stage">
+    
+    <!-- بوم رندر سه‌بعدی Three.js -->
+    <div id="three-canvas-container"></div>
+
+    <!-- لایه اسلایدها (۱۷ اسلاید کامل) -->
+    <main id="slides-layer">
+
+      <!-- =====================================================================
+           SLIDE 01: Opening / Hook
+      ===================================================================== -->
+      <section class="slide active" data-slide="1" data-section="آغاز ارائه">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <span class="px-4 py-1.5 rounded-full bg-navy/5 text-navy text-sm font-semibold tracking-wide">
+            مدیریت خدمات فناوری اطلاعات • <span class="en-term">IT Service Management</span>
+          </span>
+          <span class="text-sm text-charcoal/50 font-en">KEYNOTE PRESENTATION</span>
+        </div>
+
+        <div class="grid grid-cols-12 items-center my-auto">
+          <div class="col-span-7 pr-2">
+            <div class="stagger stagger-2">
+              <h1 class="en-term text-[116px] font-extrabold leading-none tracking-tight text-navy mb-3">
+                ITIL
+              </h1>
+            </div>
+            <div class="stagger stagger-3">
+              <h2 class="text-5xl font-extrabold text-charcoal mb-8 leading-tight">
+                از فناوری تا <span class="text-teal">خلق ارزش</span>
+              </h2>
+            </div>
+            <div class="stagger stagger-4 keynote-card p-7 border-r-4 border-r-teal max-w-2xl">
+              <p class="text-2xl font-medium text-charcoal/90 leading-relaxed">
+                «وقتی فناوری از کار می‌افته، فقط یه سیستم خراب نمی‌شه؛ ممکنه کل یه کسب‌وکار متوقف بشه.»
+              </p>
+            </div>
+          </div>
+          <!-- سمت چپ برای آبجکت سه‌بعدی کره و شبکه نودها آزاد است -->
+          <div class="col-span-5"></div>
+        </div>
+
+        <div class="h-4"></div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 02: A World Without IT
+      ===================================================================== -->
+      <section class="slide" data-slide="2" data-section="اهمیت خدمات IT">
+        <div class="flex justify-between items-start stagger stagger-1">
+          <div>
+            <span class="text-teal font-bold text-sm tracking-wider block mb-1">چرا مدیریت خدمات حیاتی شده؟</span>
+            <h2 class="text-4xl font-extrabold text-navy">یه روز بدون <span class="en-term">IT</span>؛ چه اتفاقی می‌افته؟</h2>
+          </div>
+          <button id="btn-s2-toggle" onclick="toggleSlide2Disruption()" class="interactive-pill">
+            <span id="s2-status-dot" class="w-3 h-3 rounded-full bg-softorange pulse-dot"></span>
+            <span id="s2-btn-text">وصل کردن دوباره شبکه</span>
+          </button>
+        </div>
+
+        <div class="grid grid-cols-12 gap-8 items-center my-auto">
+          <div class="col-span-7 grid grid-cols-2 gap-5 stagger stagger-2" id="s2-cards-grid">
+            <div class="keynote-card p-6 s2-service-card transition-all duration-500 border-r-4 border-r-softorange">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-lg font-bold text-navy">خدمات بانکی</span>
+                <span class="s2-badge px-2.5 py-0.5 rounded-full text-xs font-bold bg-softorange/20 text-amber-800">خارج از دسترس</span>
+              </div>
+              <p class="text-xl text-charcoal/85 font-medium">بانک از دسترس خارج می‌شه و همه تراکنش‌ها قفل می‌مونه.</p>
+            </div>
+
+            <div class="keynote-card p-6 s2-service-card transition-all duration-500 border-r-4 border-r-softorange">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-lg font-bold text-navy">فروشگاه و پرداخت</span>
+                <span class="s2-badge px-2.5 py-0.5 rounded-full text-xs font-bold bg-softorange/20 text-amber-800">اختلال پرداخت</span>
+              </div>
+              <p class="text-xl text-charcoal/85 font-medium">فروشگاه نمی‌تونه پرداخت ثبت کنه و فروش می‌خوابه.</p>
+            </div>
+
+            <div class="keynote-card p-6 s2-service-card transition-all duration-500 border-r-4 border-r-softorange">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-lg font-bold text-navy">سامانه دانشگاهی</span>
+                <span class="s2-badge px-2.5 py-0.5 rounded-full text-xs font-bold bg-softorange/20 text-amber-800">توقف آموزش</span>
+              </div>
+              <p class="text-xl text-charcoal/85 font-medium">دانشگاه نمی‌تونه هیچ خدمت دانشجویی ارائه بده.</p>
+            </div>
+
+            <div class="keynote-card p-6 s2-service-card transition-all duration-500 border-r-4 border-r-softorange">
+              <div class="flex items-center justify-between mb-3">
+                <span class="text-lg font-bold text-navy">محیط کار سازمانی</span>
+                <span class="s2-badge px-2.5 py-0.5 rounded-full text-xs font-bold bg-softorange/20 text-amber-800">قطع دسترسی</span>
+              </div>
+              <p class="text-xl text-charcoal/85 font-medium">کارمند به اطلاعات کاری و پرونده‌هاش دسترسی نداره.</p>
+            </div>
+          </div>
+
+          <div class="col-span-5"></div>
+        </div>
+
+        <div class="stagger stagger-3 keynote-card px-7 py-4 bg-navy text-white flex items-center justify-between">
+          <p class="text-xl font-semibold">
+            «مشکل فقط خراب شدن یه کامپیوتر نیست؛ اختلال در یه زنجیره از خدماته.»
+          </p>
+          <span class="en-term text-teal text-sm font-semibold">Service Chain Disruption</span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 03: Technology vs Value
+      ===================================================================== -->
+      <section class="slide" data-slide="3" data-section="فناوری در برابر ارزش">
+        <div class="stagger stagger-1">
+          <span class="text-teal font-bold text-sm block mb-1">تغییر نگاه ما به تکنولوژی</span>
+          <h2 class="text-4xl font-extrabold text-navy">ما فناوری نمی‌خوایم؛ ما <span class="text-teal">نتیجه</span> می‌خوایم!</h2>
+        </div>
+
+        <div class="grid grid-cols-12 gap-7 items-center my-auto">
+          <!-- ستون نگاه سنتی -->
+          <div class="col-span-4 keynote-card p-7 stagger stagger-2 border-t-4 border-t-charcoal/30">
+            <div class="flex items-center justify-between mb-5">
+              <h3 class="text-2xl font-bold text-charcoal/75">نگاه سنتی (ابزارمحور)</h3>
+              <span class="en-term text-xs font-semibold px-2.5 py-1 rounded bg-charcoal/5 text-charcoal/60">Technology Focus</span>
+            </div>
+            <ul class="space-y-4 text-xl text-charcoal/80">
+              <li class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-charcoal/35"></span>
+                <span>سرور می‌خوایم.</span>
+              </li>
+              <li class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-charcoal/35"></span>
+                <span>نرم‌افزار می‌خوایم.</span>
+              </li>
+              <li class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-charcoal/35"></span>
+                <span>اینترنت می‌خوایم.</span>
+              </li>
+            </ul>
+          </div>
+
+          <!-- ستون نگاه خدماتی -->
+          <div class="col-span-4 keynote-card p-7 stagger stagger-3 border-t-4 border-t-teal bg-white">
+            <div class="flex items-center justify-between mb-5">
+              <h3 class="text-2xl font-bold text-navy">نگاه خدماتی (ارزش‌محور)</h3>
+              <span class="en-term text-xs font-semibold px-2.5 py-1 rounded bg-teal/15 text-navy">Service Focus</span>
+            </div>
+            <ul class="space-y-4 text-xl font-medium text-charcoal">
+              <li class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-teal"></span>
+                <span>می‌خوایم کار بدون وقفه جلو بره.</span>
+              </li>
+              <li class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-teal"></span>
+                <span>می‌خوایم اطلاعات سریع و امن در دسترس باشه.</span>
+              </li>
+              <li class="flex items-center gap-3">
+                <span class="w-2.5 h-2.5 rounded-full bg-teal"></span>
+                <span>می‌خوایم بتونیم به مشتری خوب خدمت بدیم.</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="col-span-4 flex flex-col justify-end h-full">
+            <div class="text-center mt-auto bg-white/70 backdrop-blur-sm rounded-xl py-2 px-4 border border-navy/5">
+              <span class="text-xs font-semibold text-navy/70">تبدیل سخت‌افزارهای پراکنده به یه سرویس یکپارچه</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="stagger stagger-4 keynote-card px-7 py-4 border-r-4 border-r-teal">
+          <p class="text-xl font-bold text-navy">
+            «ارزش فناوری توی چیزی نیست که داریم؛ توی کاریه که باهاش انجام می‌دیم.»
+          </p>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 04: What is ITIL?
+      ===================================================================== -->
+      <section class="slide" data-slide="4" data-section="معرفی ITIL">
+        <div class="stagger stagger-1">
+          <span class="text-teal font-bold text-sm block mb-1">اصلاً داستان چیه؟</span>
+          <h2 class="text-4xl font-extrabold text-navy"><span class="en-term">ITIL</span> چیه؟</h2>
+        </div>
+
+        <div class="grid grid-cols-12 gap-8 items-center my-auto">
+          <div class="col-span-7 space-y-6">
+            <!-- باکس تعریف -->
+            <div class="keynote-card p-7 stagger stagger-2 bg-white">
+              <p class="text-2xl leading-relaxed text-charcoal font-medium">
+                <span class="en-term font-bold text-navy">ITIL</span> یه مجموعه از راهنماها و بهترین روش‌ها برای مدیریت خدمات فناوری اطلاعاته که به سازمان‌ها کمک می‌کنه خدماتشون رو دقیقاً متناسب با نیاز کاربران و هدف‌های کسب‌وکار طراحی، ارائه و بهتر کنن.
+              </p>
+            </div>
+
+            <!-- 4 نکته کلیدی -->
+            <div class="grid grid-cols-2 gap-4 stagger stagger-3">
+              <div class="keynote-card p-5 flex items-center gap-4">
+                <div class="w-10 h-10 rounded-xl bg-teal/15 text-navy font-bold flex items-center justify-center shrink-0">✓</div>
+                <span class="text-lg font-bold text-navy">یه چارچوب راهنماست (<span class="en-term text-sm font-semibold">Framework</span>)</span>
+              </div>
+              <div class="keynote-card p-5 flex items-center gap-4">
+                <div class="w-10 h-10 rounded-xl bg-softorange/15 text-amber-800 font-bold flex items-center justify-center shrink-0">✕</div>
+                <span class="text-lg font-bold text-charcoal">نرم‌افزار یا زبان برنامه‌نویسی نیست</span>
+              </div>
+              <div class="keynote-card p-5 flex items-center gap-4">
+                <div class="w-10 h-10 rounded-xl bg-softorange/15 text-amber-800 font-bold flex items-center justify-center shrink-0">✕</div>
+                <span class="text-lg font-bold text-charcoal">یه دستورالعمل خشک و اجباری نیست</span>
+              </div>
+              <div class="keynote-card p-5 flex items-center gap-4">
+                <div class="w-10 h-10 rounded-xl bg-teal/15 text-navy font-bold flex items-center justify-center shrink-0">✓</div>
+                <span class="text-lg font-bold text-navy">با نیاز هر سازمانی کاملاً سازگار می‌شه</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-5"></div>
+        </div>
+
+        <div class="stagger stagger-4 keynote-card px-7 py-4 bg-navy text-white">
+          <p class="text-xl font-semibold">
+            «<span class="en-term text-teal">ITIL</span> کمک می‌کنه <span class="en-term">IT</span> از یه سری کارهای پراکنده، به یه سیستم ارزش‌آفرین تبدیل بشه.»
+          </p>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 05: The Problem ITIL Solves (کنترل با کلیدهای 1 و 2)
+      ===================================================================== -->
+      <section class="slide" data-slide="5" data-section="مسئله‌ای که ITIL حل می‌کند">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <div>
+            <span class="text-teal font-bold text-sm block mb-1">مقایسه عملی</span>
+            <h2 class="text-4xl font-extrabold text-navy"><span class="en-term">ITIL</span> با چه مشکلی مقابله می‌کنه؟</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="btn-s5-chaos" onclick="setSlide5Mode('chaos')" class="interactive-pill active-mode text-sm">
+              حالت بدون <span class="en-term">ITIL</span>
+            </button>
+            <button id="btn-s5-order" onclick="setSlide5Mode('order')" class="interactive-pill text-sm">
+              حالت با <span class="en-term">ITIL</span>
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-6 items-stretch my-auto">
+          <!-- بدون ITIL -->
+          <div id="s5-card-chaos" class="col-span-4 keynote-card keynote-card-active p-6 stagger stagger-2 border-t-4 border-t-softorange flex flex-col justify-between">
+            <div>
+              <h3 class="text-2xl font-bold text-charcoal mb-5 flex items-center justify-between">
+                <span>بدون <span class="en-term">ITIL</span></span>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-softorange/20 text-amber-900">آشفتگی عملیاتی</span>
+              </h3>
+              <ul class="space-y-4 text-lg text-charcoal/85">
+                <li class="p-3 rounded-xl bg-ivory">درخواست‌ها و تماس‌ها همه‌جا پراکنده‌ان.</li>
+                <li class="p-3 rounded-xl bg-ivory">اصلاً معلوم نیست مسئول پیگیری کیه.</li>
+                <li class="p-3 rounded-xl bg-ivory">مشکلات تکراری مدام برمی‌گردن.</li>
+                <li class="p-3 rounded-xl bg-ivory">کاربرها هیچ جواب روشنی نمی‌گیرن.</li>
+              </ul>
+            </div>
+          </div>
+
+          <!-- با ITIL -->
+          <div id="s5-card-order" class="col-span-5 keynote-card p-6 stagger stagger-3 border-t-4 border-t-teal bg-white flex flex-col justify-between">
+            <div>
+              <h3 class="text-2xl font-bold text-navy mb-5 flex items-center justify-between">
+                <span>با <span class="en-term">ITIL</span></span>
+                <span class="text-xs px-2.5 py-1 rounded-full bg-teal/20 text-navy">جریان منظم و هدفمند</span>
+              </h3>
+              <div class="grid grid-cols-2 gap-3.5">
+                <div class="p-3.5 rounded-xl bg-ivory border border-navy/5 flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-full bg-navy text-white text-sm font-bold flex items-center justify-center">۱</span>
+                  <span class="text-lg font-bold text-navy">ثبت</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-ivory border border-navy/5 flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-full bg-navy text-white text-sm font-bold flex items-center justify-center">۲</span>
+                  <span class="text-lg font-bold text-navy">اولویت‌بندی</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-ivory border border-navy/5 flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-full bg-navy text-white text-sm font-bold flex items-center justify-center">۳</span>
+                  <span class="text-lg font-bold text-navy">تخصیص مسئول</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-ivory border border-navy/5 flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-full bg-navy text-white text-sm font-bold flex items-center justify-center">۴</span>
+                  <span class="text-lg font-bold text-navy">پیگیری</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-ivory border border-navy/5 flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-full bg-teal text-navy text-sm font-bold flex items-center justify-center">۵</span>
+                  <span class="text-lg font-bold text-navy">حل</span>
+                </div>
+                <div class="p-3.5 rounded-xl bg-teal/15 border border-teal/40 flex items-center gap-3">
+                  <span class="w-7 h-7 rounded-full bg-teal text-navy text-sm font-bold flex items-center justify-center">۶</span>
+                  <span class="text-sm font-extrabold text-navy">یادگیری و جلوگیری از تکرار</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-3 flex flex-col justify-end h-full">
+            <div class="mt-auto text-center bg-white/85 backdrop-blur-sm px-3 py-2.5 rounded-xl border border-navy/10 text-xs font-bold text-navy">
+              سناریو: سامانه انتخاب واحد دانشگاه
+            </div>
+          </div>
+        </div>
+
+        <div class="stagger stagger-4 keynote-card px-7 py-4 border-r-4 border-r-teal">
+          <p class="text-xl font-bold text-navy">
+            «هدف فقط حل کردن مشکل نیست؛ هدف مدیریت درست مشکله.»
+          </p>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 06: ITIL 4 Service Value System (SVS)
+      ===================================================================== -->
+      <section class="slide" data-slide="6" data-section="سیستم ارزش خدمت (SVS)">
+        <div class="flex justify-between items-end stagger stagger-1">
+          <div class="text-right">
+            <span class="text-teal font-bold text-sm block mb-1 en-term">ITIL 4 Core Architecture</span>
+            <h2 class="text-4xl font-extrabold text-navy">چطور همه‌چیز به خلق ارزش می‌رسه؟</h2>
+          </div>
+          <span class="en-term text-xl font-bold text-navy/80 bg-white px-5 py-2 rounded-full border border-navy/10">
+            Service Value System (SVS)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-12 gap-8 items-center my-auto">
+          <div class="col-span-7 space-y-3.5 stagger stagger-2">
+            <div onclick="highlightSVS(0)" class="svs-item keynote-card keynote-card-active p-4 px-6 cursor-pointer flex items-center justify-between gap-4">
+              <span class="text-charcoal/85 text-base font-medium text-right">اصول راهنما: چطور توی شرایط مختلف تصمیم بگیریم؟</span>
+              <span class="en-term font-bold text-lg text-navy shrink-0">1. Guiding Principles</span>
+            </div>
+
+            <div onclick="highlightSVS(1)" class="svs-item keynote-card p-4 px-6 cursor-pointer flex items-center justify-between gap-4">
+              <span class="text-charcoal/85 text-base font-medium text-right">راهبری: چطور سازمان رو هدایت، ارزیابی و کنترل کنیم؟</span>
+              <span class="en-term font-bold text-lg text-navy shrink-0">2. Governance</span>
+            </div>
+
+            <div onclick="highlightSVS(2)" class="svs-item keynote-card p-4 px-6 cursor-pointer flex items-center justify-between gap-4">
+              <span class="text-charcoal/85 text-base font-medium text-right">زنجیره ارزش: چطور خدمات رو خلق کنیم و به دست کاربر برسونیم؟</span>
+              <span class="en-term font-bold text-lg text-navy shrink-0">3. Service Value Chain</span>
+            </div>
+
+            <div onclick="highlightSVS(3)" class="svs-item keynote-card p-4 px-6 cursor-pointer flex items-center justify-between gap-4">
+              <span class="text-charcoal/85 text-base font-medium text-right">رویه‌ها: چطور کارها و فعالیت‌های تخصصی رو انجام بدیم؟</span>
+              <span class="en-term font-bold text-lg text-navy shrink-0">4. Practices</span>
+            </div>
+
+            <div onclick="highlightSVS(4)" class="svs-item keynote-card p-4 px-6 cursor-pointer flex items-center justify-between gap-4">
+              <span class="text-charcoal/85 text-base font-medium text-right">بهبود مستمر: چطور هر روز بهتر از دیروز بشیم؟</span>
+              <span class="en-term font-bold text-lg text-navy shrink-0">5. Continual Improvement</span>
+            </div>
+          </div>
+
+          <div class="col-span-5 flex flex-col items-center justify-end h-full">
+            <div class="mt-auto px-5 py-2.5 rounded-full bg-navy text-white text-sm font-bold shadow-md">
+              هسته مرکزی سیستم: <span class="en-term text-teal ml-1">VALUE (ارزش)</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="h-2"></div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 07: Seven Guiding Principles
+      ===================================================================== -->
+      <section class="slide" data-slide="7" data-section="هفت اصل راهنما">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <div class="text-right">
+            <span class="text-teal font-bold text-sm block mb-1 en-term">ITIL 4 Guiding Principles</span>
+            <h2 class="text-4xl font-extrabold text-navy">۷ اصل راهنما؛ قطب‌نمای تصمیم‌گیری</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <span id="principle-counter" class="font-en font-bold text-navy px-4 py-1.5 rounded-full bg-white border border-navy/10">01 / 07</span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-8 items-center my-auto">
+          <div class="col-span-8 space-y-5 stagger stagger-2">
+            <!-- کارت اصل فعال بزرگ با انیمیشن نرم جابه‌جایی -->
+            <div id="principle-spotlight" class="keynote-card p-8 border-r-4 border-r-teal bg-white step-fade-transition">
+              <div class="flex items-center justify-between mb-3">
+                <span id="p-badge" class="px-3.5 py-1 rounded-full bg-teal/15 text-navy font-bold text-sm">اصل ۱ از ۷</span>
+                <span id="p-en" class="en-term text-xl font-bold text-teal">Focus on Value</span>
+              </div>
+              <h3 id="p-fa" class="text-3xl font-extrabold text-navy mb-3">تمرکز بر ارزش</h3>
+              <p id="p-desc" class="text-xl text-charcoal/80 leading-relaxed">
+                هر کاری که توی سازمان انجام می‌دیم باید مستقیم یا غیرمستقیم برای کاربرها و ذی‌نفع‌ها یه ارزش واقعی بسازه.
+              </p>
+            </div>
+
+            <!-- نوار انتخاب سریع ۷ اصل -->
+            <div class="grid grid-cols-7 gap-2.5" id="principles-pills">
+              <button onclick="selectPrinciple(0)" class="p-pill keynote-card-active p-3 rounded-xl text-center cursor-pointer transition-all">
+                <span class="font-en font-extrabold text-navy block text-base">01</span>
+                <span class="text-xs font-bold text-charcoal/80 line-clamp-1">تمرکز بر ارزش</span>
+              </button>
+              <button onclick="selectPrinciple(1)" class="p-pill keynote-card p-3 rounded-xl text-center cursor-pointer transition-all">
+                <span class="font-en font-extrabold text-navy block text-base">02</span>
+                <span class="text-xs font-bold text-charcoal/80 line-clamp-1">وضعیت موجود</span>
+              </button>
+              <button onclick="selectPrinciple(2)" class="p-pill keynote-card p-3 rounded-xl text-center cursor-pointer transition-all">
+                <span class="font-en font-extrabold text-navy block text-base">03</span>
+                <span class="text-xs font-bold text-charcoal/80 line-clamp-1">پیشرفت تدریجی</span>
+              </button>
+              <button onclick="selectPrinciple(3)" class="p-pill keynote-card p-3 rounded-xl text-center cursor-pointer transition-all">
+                <span class="font-en font-extrabold text-navy block text-base">04</span>
+                <span class="text-xs font-bold text-charcoal/80 line-clamp-1">همکاری و شفافیت</span>
+              </button>
+              <button onclick="selectPrinciple(4)" class="p-pill keynote-card p-3 rounded-xl text-center cursor-pointer transition-all">
+                <span class="font-en font-extrabold text-navy block text-base">05</span>
+                <span class="text-xs font-bold text-charcoal/80 line-clamp-1">تفکر کل‌نگر</span>
+              </button>
+              <button onclick="selectPrinciple(5)" class="p-pill keynote-card p-3 rounded-xl text-center cursor-pointer transition-all">
+                <span class="font-en font-extrabold text-navy block text-base">06</span>
+                <span class="text-xs font-bold text-charcoal/80 line-clamp-1">ساده و کاربردی</span>
+              </button>
+              <button onclick="selectPrinciple(6)" class="p-pill keynote-card p-3 rounded-xl text-center cursor-pointer transition-all">
+                <span class="font-en font-extrabold text-navy block text-base">07</span>
+                <span class="text-xs font-bold text-charcoal/80 line-clamp-1">بهینه‌سازی</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="col-span-4"></div>
+        </div>
+
+        <div class="h-2"></div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 08: Core ITIL Practices
+      ===================================================================== -->
+      <section class="slide" data-slide="8" data-section="رویه‌های کلیدی ITIL">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <div class="text-right">
+            <span class="text-teal font-bold text-sm block mb-1 en-term">ITIL Management Practices</span>
+            <h2 class="text-4xl font-extrabold text-navy">جعبه ابزار <span class="en-term">ITIL</span>؛ شش رویه کاربردی</h2>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-6 items-center my-auto">
+          <div class="col-span-9 grid grid-cols-3 gap-5 stagger stagger-2" id="practices-grid">
+            <!-- 1 -->
+            <div onclick="selectPractice(0)" class="practice-card keynote-card keynote-card-active p-6 cursor-pointer">
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-8 h-8 rounded-lg bg-teal/20 text-navy font-en font-bold flex items-center justify-center text-sm">01</span>
+                <span class="w-2.5 h-2.5 rounded-full bg-teal"></span>
+              </div>
+              <h3 class="en-term font-bold text-lg text-navy mb-2">Incident Management</h3>
+              <p class="text-base text-charcoal/80 leading-relaxed">برگردوندن سرویس به حالت عادی در سریع‌ترین زمان ممکن.</p>
+            </div>
+
+            <!-- 2 -->
+            <div onclick="selectPractice(1)" class="practice-card keynote-card p-6 cursor-pointer">
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-8 h-8 rounded-lg bg-navy/5 text-navy font-en font-bold flex items-center justify-center text-sm">02</span>
+              </div>
+              <h3 class="en-term font-bold text-lg text-navy mb-2">Problem Management</h3>
+              <p class="text-base text-charcoal/80 leading-relaxed">پیدا کردن علت اصلی مشکل‌ها و کم کردن احتمال تکرارشون.</p>
+            </div>
+
+            <!-- 3 -->
+            <div onclick="selectPractice(2)" class="practice-card keynote-card p-6 cursor-pointer">
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-8 h-8 rounded-lg bg-navy/5 text-navy font-en font-bold flex items-center justify-center text-sm">03</span>
+              </div>
+              <h3 class="en-term font-bold text-lg text-navy mb-2">Change Enablement</h3>
+              <p class="text-base text-charcoal/80 leading-relaxed">مدیریت تغییرها با بررسی ریسک و کنترل حساب‌شده.</p>
+            </div>
+
+            <!-- 4 -->
+            <div onclick="selectPractice(3)" class="practice-card keynote-card p-6 cursor-pointer">
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-8 h-8 rounded-lg bg-navy/5 text-navy font-en font-bold flex items-center justify-center text-sm">04</span>
+              </div>
+              <h3 class="en-term font-bold text-lg text-navy mb-2">Service Desk</h3>
+              <p class="text-base text-charcoal/80 leading-relaxed">نقطه ارتباط اصلی کاربرها با تیم ارائه‌دهنده خدمات <span class="en-term">IT</span>.</p>
+            </div>
+
+            <!-- 5 -->
+            <div onclick="selectPractice(4)" class="practice-card keynote-card p-6 cursor-pointer">
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-8 h-8 rounded-lg bg-navy/5 text-navy font-en font-bold flex items-center justify-center text-sm">05</span>
+              </div>
+              <h3 class="en-term font-bold text-lg text-navy mb-2">Service Request Management</h3>
+              <p class="text-base text-charcoal/80 leading-relaxed">رسیدگی سریع به درخواست‌های روتین و از پیش تعریف‌شده کاربرها.</p>
+            </div>
+
+            <!-- 6 -->
+            <div onclick="selectPractice(5)" class="practice-card keynote-card p-6 cursor-pointer">
+              <div class="flex items-center justify-between mb-3">
+                <span class="w-8 h-8 rounded-lg bg-navy/5 text-navy font-en font-bold flex items-center justify-center text-sm">06</span>
+              </div>
+              <h3 class="en-term font-bold text-lg text-navy mb-2">Monitoring & Event Mgmt</h3>
+              <p class="text-base text-charcoal/80 leading-relaxed">زیر نظر گرفتن مداوم سرویس‌ها و شکار زودهنگام نشانه‌های اختلال.</p>
+            </div>
+          </div>
+
+          <div class="col-span-3"></div>
+        </div>
+
+        <div class="h-2"></div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 09: Incident vs Problem (کنترل با کلیدهای 1 و 2)
+      ===================================================================== -->
+      <section class="slide" data-slide="9" data-section="تفاوت Incident و Problem">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <div>
+            <span class="text-teal font-bold text-sm block mb-1">مفهوم کلیدی آموزشی</span>
+            <h2 class="text-4xl font-extrabold text-navy"><span class="en-term">Incident ≠ Problem</span></h2>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button id="btn-mode-incident" onclick="setSlide9Mode('incident')" class="interactive-pill active-mode">
+              حالت <span class="en-term">Incident</span> (رفع فوری)
+            </button>
+            <button id="btn-mode-problem" onclick="setSlide9Mode('problem')" class="interactive-pill">
+              حالت <span class="en-term">Problem</span> (ریشه‌یابی پایدار)
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-7 items-center my-auto">
+          <div class="col-span-7 space-y-5 stagger stagger-2">
+            <!-- کارت Incident -->
+            <div id="card-incident" class="keynote-card keynote-card-active p-6 border-r-4 border-r-softorange">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="en-term text-2xl font-extrabold text-navy">Incident (رخداد)</h3>
+                <span class="px-3 py-1 rounded-full bg-softorange/20 text-amber-900 text-xs font-bold">اقدام سریع و موقت</span>
+              </div>
+              <p class="text-xl font-bold text-charcoal mb-3">
+                «الان چی خراب شده و چطور سریع راهش بندازیم؟»
+              </p>
+              <div class="p-3.5 rounded-xl bg-ivory text-base text-charcoal/85">
+                <strong>مثال:</strong> قطع شدن اینترنت دفتر و وصل کردن سریع خط پشتیبان یا ری‌استارت مودم.
+              </div>
+            </div>
+
+            <!-- کارت Problem -->
+            <div id="card-problem" class="keynote-card p-6 border-r-4 border-r-teal">
+              <div class="flex items-center justify-between mb-2">
+                <h3 class="en-term text-2xl font-extrabold text-navy">Problem (مسئله ریشه‌ای)</h3>
+                <span class="px-3 py-1 rounded-full bg-teal/20 text-navy text-xs font-bold">تحلیل علت و پیشگیری</span>
+              </div>
+              <p class="text-xl font-bold text-charcoal mb-3">
+                «چرا اصلاً خراب شده و چطور جلوی تکرارش رو بگیریم؟»
+              </p>
+              <div class="p-3.5 rounded-xl bg-ivory text-base text-charcoal/85">
+                <strong>مثال:</strong> کشف علت قطعی‌های پشت‌سرهم (مثلاً باگ فریم‌ور روتر) و آپدیت یا تعویض قطعی اون.
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-5 flex flex-col justify-end h-full">
+            <div id="s9-3d-caption" class="mt-auto text-center bg-white/85 backdrop-blur-sm px-5 py-3 rounded-xl border border-navy/10 text-sm font-bold text-navy">
+              وضعیت فعلی مدل: بازیابی سریع قطعه برای برقراری فوری سرویس
+            </div>
+          </div>
+        </div>
+
+        <div class="h-2"></div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 10: Four Dimensions (کنترل با کلیدهای 1 و 2)
+      ===================================================================== -->
+      <section class="slide" data-slide="10" data-section="چهار بُعد مدیریت خدمات">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <div>
+            <span class="text-teal font-bold text-sm block mb-1 en-term">The Four Dimensions of Service Management</span>
+            <h2 class="text-4xl font-extrabold text-navy">چهار بُعد مدیریت خدمات</h2>
+          </div>
+          <div class="flex items-center gap-3">
+            <button id="btn-s10-1" onclick="setSlide10Mode(true)" class="interactive-pill active-mode text-sm">
+              اتصال یکپارچه چهار ستون
+            </button>
+            <button id="btn-s10-2" onclick="setSlide10Mode(false)" class="interactive-pill text-sm">
+              جداسازی چهار ستون برای بررسی
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-7 items-center my-auto">
+          <div class="col-span-8 space-y-4 stagger stagger-2">
+            <div class="grid grid-cols-2 gap-4">
+              <!-- 1 -->
+              <div class="keynote-card p-5 border-r-4 border-r-navy">
+                <span class="en-term text-base font-bold text-teal block">1. Organizations and People</span>
+                <h4 class="text-lg font-extrabold text-navy mb-1">سازمان و افراد</h4>
+                <p class="text-sm text-charcoal/80">آیا کارمندها و دانشجوها آموزش کافی دیدن و نقش‌ها مشخصه؟</p>
+              </div>
+              <!-- 2 -->
+              <div class="keynote-card p-5 border-r-4 border-r-teal">
+                <span class="en-term text-base font-bold text-teal block">2. Information and Technology</span>
+                <h4 class="text-lg font-extrabold text-navy mb-1">اطلاعات و فناوری</h4>
+                <p class="text-sm text-charcoal/80">آیا سرورها، دیتابیس و سامانه انتخاب واحد کشش و ظرفیت کافی دارن؟</p>
+              </div>
+              <!-- 3 -->
+              <div class="keynote-card p-5 border-r-4 border-r-softorange">
+                <span class="en-term text-base font-bold text-teal block">3. Partners and Suppliers</span>
+                <h4 class="text-lg font-extrabold text-navy mb-1">شرکا و تأمین‌کنندگان</h4>
+                <p class="text-sm text-charcoal/80">آیا شرکت پشتیبان نرم‌افزار و سرویس‌دهنده اینترنت در دسترس هستن؟</p>
+              </div>
+              <!-- 4 -->
+              <div class="keynote-card p-5 border-r-4 border-r-navy">
+                <span class="en-term text-base font-bold text-teal block">4. Value Streams and Processes</span>
+                <h4 class="text-lg font-extrabold text-navy mb-1">جریان ارزش و فرایندها</h4>
+                <p class="text-sm text-charcoal/80">آیا مراحل انتخاب واحد برای دانشجو ساده، روون و بدون گلوگاهه؟</p>
+              </div>
+            </div>
+
+            <div class="keynote-card p-4 px-6 bg-navy text-white flex items-center justify-between">
+              <span class="text-base font-medium">مثال واقعی: راه‌اندازی موفق <strong class="text-teal">سامانه انتخاب واحد دانشگاه</strong> نیاز به تعادل هر ۴ بُعد داره.</span>
+            </div>
+          </div>
+
+          <div class="col-span-4"></div>
+        </div>
+
+        <div class="h-2"></div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 11: Real-World Scenario
+      ===================================================================== -->
+      <section class="slide" data-slide="11" data-section="سناریوی واقعی دانشگاه">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <div>
+            <span class="text-softorange font-bold text-sm block mb-1">داستان عملیاتی گام‌به‌گام</span>
+            <h2 class="text-4xl font-extrabold text-navy">۸ صبح؛ سامانه انتخاب واحد از دسترس خارج می‌شه!</h2>
+          </div>
+          <span class="px-4 py-1.5 rounded-full bg-navy text-white text-sm font-medium">
+            هزاران دانشجو هم‌زمان وارد سامانه شدن
+          </span>
+        </div>
+
+        <div class="grid grid-cols-12 gap-7 items-center my-auto">
+          <div class="col-span-8 space-y-5 stagger stagger-2">
+            <!-- تایم‌لاین 6 مرحله‌ای تعاملی -->
+            <div class="grid grid-cols-6 gap-2.5" id="timeline-steps">
+              <button onclick="selectTimelineStep(0)" class="tl-btn keynote-card-active p-3.5 rounded-xl text-center cursor-pointer">
+                <span class="font-en text-xs font-bold text-teal block mb-1">STEP 01</span>
+                <span class="en-term text-xs font-extrabold text-navy block">Monitoring</span>
+                <span class="text-xs text-charcoal/70 mt-1 block">پایش بار</span>
+              </button>
+              <button onclick="selectTimelineStep(1)" class="tl-btn keynote-card p-3.5 rounded-xl text-center cursor-pointer">
+                <span class="font-en text-xs font-bold text-charcoal/50 block mb-1">STEP 02</span>
+                <span class="en-term text-xs font-extrabold text-navy block">Incident</span>
+                <span class="text-xs text-charcoal/70 mt-1 block">ثبت اختلال</span>
+              </button>
+              <button onclick="selectTimelineStep(2)" class="tl-btn keynote-card p-3.5 rounded-xl text-center cursor-pointer">
+                <span class="font-en text-xs font-bold text-charcoal/50 block mb-1">STEP 03</span>
+                <span class="en-term text-xs font-extrabold text-navy block">Prioritization</span>
+                <span class="text-xs text-charcoal/70 mt-1 block">اولویت‌بندی</span>
+              </button>
+              <button onclick="selectTimelineStep(3)" class="tl-btn keynote-card p-3.5 rounded-xl text-center cursor-pointer">
+                <span class="font-en text-xs font-bold text-charcoal/50 block mb-1">STEP 04</span>
+                <span class="en-term text-xs font-extrabold text-navy block">Response</span>
+                <span class="text-xs text-charcoal/70 mt-1 block">اقدام فنی</span>
+              </button>
+              <button onclick="selectTimelineStep(4)" class="tl-btn keynote-card p-3.5 rounded-xl text-center cursor-pointer">
+                <span class="font-en text-xs font-bold text-charcoal/50 block mb-1">STEP 05</span>
+                <span class="en-term text-xs font-extrabold text-navy block">Problem Analysis</span>
+                <span class="text-xs text-charcoal/70 mt-1 block">تحلیل ریشه</span>
+              </button>
+              <button onclick="selectTimelineStep(5)" class="tl-btn keynote-card p-3.5 rounded-xl text-center cursor-pointer">
+                <span class="font-en text-xs font-bold text-charcoal/50 block mb-1">STEP 06</span>
+                <span class="en-term text-xs font-extrabold text-navy block">Improvement</span>
+                <span class="text-xs text-charcoal/70 mt-1 block">بهبود مستمر</span>
+              </button>
+            </div>
+
+            <!-- کارت نمایش جزئیات مرحله انتخاب‌شده با انیمیشن نرم -->
+            <div id="tl-detail-card" class="keynote-card p-7 bg-white border-r-4 border-r-teal step-fade-transition">
+              <div class="flex items-center justify-between mb-2">
+                <h3 id="tl-title" class="text-2xl font-extrabold text-navy">۱. شناسایی افزایش بار (<span class="en-term">Monitoring</span>)</h3>
+                <span id="tl-time" class="font-en text-sm font-bold px-3 py-1 rounded-full bg-ivory text-navy">08:01 AM</span>
+              </div>
+              <p id="tl-desc" class="text-xl text-charcoal/85 leading-relaxed">
+                سیستم پایش هوشمند، جهش ناگهانی درخواست‌ها و کندی شدید سرورهای انتخاب واحد رو قبل از اینکه دانشجوها تماس بگیرن شناسایی می‌کنه.
+              </p>
+            </div>
+          </div>
+
+          <div class="col-span-4"></div>
+        </div>
+
+        <div class="stagger stagger-3 keynote-card px-7 py-4 bg-navy text-white">
+          <p class="text-lg font-semibold">
+            «هدف فقط روشن شدن سامانه نیست؛ هدف اینه که دانشجو بتونه کارش رو انجام بده و این اتفاق دوباره تکرار نشه.»
+          </p>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 12: Measuring Success (KPIs)
+      ===================================================================== -->
+      <section class="slide" data-slide="12" data-section="سنجش موفقیت (KPI)">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <div>
+            <span class="text-teal font-bold text-sm block mb-1 en-term">Key Performance Indicators</span>
+            <h2 class="text-4xl font-extrabold text-navy">از کجا بفهمیم <span class="en-term">ITIL</span> موفق بوده؟</h2>
+          </div>
+          <span class="px-4 py-1.5 rounded-full bg-softorange/15 border border-softorange/40 text-amber-900 text-xs font-bold">
+            اعداد نمایشی: نمونه آزمایشی (<span class="en-term">Demo / Example</span>)
+          </span>
+        </div>
+
+        <div class="grid grid-cols-12 gap-6 items-center my-auto">
+          <div class="col-span-9 grid grid-cols-3 gap-5 stagger stagger-2">
+            <!-- KPI 1 -->
+            <div class="keynote-card p-5">
+              <div class="flex justify-between items-start mb-2">
+                <span class="en-term font-bold text-navy text-base">Response Time</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-ivory text-charcoal/60">Example</span>
+              </div>
+              <div class="text-3xl font-extrabold text-teal font-en my-1">4 min</div>
+              <p class="text-sm font-bold text-charcoal/80 mb-3">زمان پاسخ اولیه به درخواست</p>
+              <div class="w-full h-2 bg-ivory rounded-full overflow-hidden">
+                <div class="h-full bg-teal w-[85%] rounded-full"></div>
+              </div>
+            </div>
+
+            <!-- KPI 2 -->
+            <div class="keynote-card p-5">
+              <div class="flex justify-between items-start mb-2">
+                <span class="en-term font-bold text-navy text-base">MTTR</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-ivory text-charcoal/60">Example</span>
+              </div>
+              <div class="text-3xl font-extrabold text-navy font-en my-1">28 min</div>
+              <p class="text-sm font-bold text-charcoal/80 mb-3">میانگین زمان بازیابی سرویس</p>
+              <div class="w-full h-2 bg-ivory rounded-full overflow-hidden">
+                <div class="h-full bg-navy w-[78%] rounded-full"></div>
+              </div>
+            </div>
+
+            <!-- KPI 3 -->
+            <div class="keynote-card p-5">
+              <div class="flex justify-between items-start mb-2">
+                <span class="en-term font-bold text-navy text-base">Availability</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-ivory text-charcoal/60">Example</span>
+              </div>
+              <div class="text-3xl font-extrabold text-teal font-en my-1">99.92%</div>
+              <p class="text-sm font-bold text-charcoal/80 mb-3">دسترس‌پذیری پایدار خدمات</p>
+              <div class="w-full h-2 bg-ivory rounded-full overflow-hidden">
+                <div class="h-full bg-teal w-[96%] rounded-full"></div>
+              </div>
+            </div>
+
+            <!-- KPI 4 -->
+            <div class="keynote-card p-5">
+              <div class="flex justify-between items-start mb-2">
+                <span class="en-term font-bold text-navy text-base">Repeat Incident Rate</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-ivory text-charcoal/60">Example</span>
+              </div>
+              <div class="text-3xl font-extrabold text-softorange font-en my-1">-64%</div>
+              <p class="text-sm font-bold text-charcoal/80 mb-3">کاهش نرخ تکرار رخدادها</p>
+              <div class="w-full h-2 bg-ivory rounded-full overflow-hidden">
+                <div class="h-full bg-softorange w-[64%] rounded-full"></div>
+              </div>
+            </div>
+
+            <!-- KPI 5 -->
+            <div class="keynote-card p-5">
+              <div class="flex justify-between items-start mb-2">
+                <span class="en-term font-bold text-navy text-base">User Satisfaction</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-ivory text-charcoal/60">Example</span>
+              </div>
+              <div class="text-3xl font-extrabold text-teal font-en my-1">4.7 / 5</div>
+              <p class="text-sm font-bold text-charcoal/80 mb-3">شاخص رضایت کاربران</p>
+              <div class="w-full h-2 bg-ivory rounded-full overflow-hidden">
+                <div class="h-full bg-teal w-[92%] rounded-full"></div>
+              </div>
+            </div>
+
+            <!-- KPI 6 -->
+            <div class="keynote-card p-5">
+              <div class="flex justify-between items-start mb-2">
+                <span class="en-term font-bold text-navy text-base">First Contact Resolution</span>
+                <span class="text-xs px-2 py-0.5 rounded bg-ivory text-charcoal/60">Example</span>
+              </div>
+              <div class="text-3xl font-extrabold text-navy font-en my-1">76%</div>
+              <p class="text-sm font-bold text-charcoal/80 mb-3">حل مشکل در اولین تماس</p>
+              <div class="w-full h-2 bg-ivory rounded-full overflow-hidden">
+                <div class="h-full bg-navy w-[76%] rounded-full"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-3"></div>
+        </div>
+
+        <div class="stagger stagger-3 keynote-card px-7 py-4 border-r-4 border-r-teal">
+          <p class="text-xl font-bold text-navy">
+            «اگه نتونیم بهبود رو اندازه بگیریم، نمی‌تونیم با اطمینان بگیم بهتر شدیم.»
+          </p>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 13: Where ITIL Is Used
+      ===================================================================== -->
+      <section class="slide" data-slide="13" data-section="کاربردهای ITIL">
+        <div class="stagger stagger-1">
+          <span class="text-teal font-bold text-sm block mb-1">گستردگی کاربرد</span>
+          <h2 class="text-4xl font-extrabold text-navy"><span class="en-term">ITIL</span> فقط برای شرکت‌های <span class="en-term">IT</span> نیست.</h2>
+        </div>
+
+        <div class="grid grid-cols-12 gap-7 items-center my-auto">
+          <div class="col-span-7 grid grid-cols-2 gap-4 stagger stagger-2">
+            <div class="keynote-card p-5 flex items-center gap-4">
+              <div class="w-11 h-11 rounded-xl bg-navy text-teal font-bold flex items-center justify-center shrink-0">۰۱</div>
+              <div>
+                <h3 class="text-xl font-bold text-navy">بانک‌ها و خدمات مالی</h3>
+                <p class="text-sm text-charcoal/70">تضمین پایداری تراکنش‌ها و امنیت پرداخت</p>
+              </div>
+            </div>
+
+            <div class="keynote-card p-5 flex items-center gap-4">
+              <div class="w-11 h-11 rounded-xl bg-navy text-teal font-bold flex items-center justify-center shrink-0">۰۲</div>
+              <div>
+                <h3 class="text-xl font-bold text-navy">دانشگاه‌ها و مراکز علمی</h3>
+                <p class="text-sm text-charcoal/70">مدیریت سامانه‌های آموزشی، پژوهشی و انتخاب واحد</p>
+              </div>
+            </div>
+
+            <div class="keynote-card p-5 flex items-center gap-4">
+              <div class="w-11 h-11 rounded-xl bg-navy text-teal font-bold flex items-center justify-center shrink-0">۰۳</div>
+              <div>
+                <h3 class="text-xl font-bold text-navy">بیمارستان‌ها و سلامت</h3>
+                <p class="text-sm text-charcoal/70">پشتیبانی حیاتی از سامانه‌های پذیرش و پرونده الکترونیک</p>
+              </div>
+            </div>
+
+            <div class="keynote-card p-5 flex items-center gap-4">
+              <div class="w-11 h-11 rounded-xl bg-navy text-teal font-bold flex items-center justify-center shrink-0">۰۴</div>
+              <div>
+                <h3 class="text-xl font-bold text-navy">شرکت‌ها و کسب‌وکارها</h3>
+                <p class="text-sm text-charcoal/70">هم‌راستایی فناوری با رشد فروش و رضایت مشتری</p>
+              </div>
+            </div>
+
+            <div class="keynote-card p-5 flex items-center gap-4">
+              <div class="w-11 h-11 rounded-xl bg-navy text-teal font-bold flex items-center justify-center shrink-0">۰۵</div>
+              <div>
+                <h3 class="text-xl font-bold text-navy">سازمان‌های دولتی</h3>
+                <p class="text-sm text-charcoal/70">ارائه خدمات الکترونیک شفاف و بدون وقفه به شهروندها</p>
+              </div>
+            </div>
+
+            <div class="keynote-card p-5 flex items-center gap-4">
+              <div class="w-11 h-11 rounded-xl bg-navy text-teal font-bold flex items-center justify-center shrink-0">۰۶</div>
+              <div>
+                <h3 class="text-xl font-bold text-navy">خدمات ابری و دیجیتال</h3>
+                <p class="text-sm text-charcoal/70">مقیاس‌پذیری و مدیریت عملیات مدرن در بستر <span class="en-term">Cloud</span></p>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-5"></div>
+        </div>
+
+        <div class="stagger stagger-3 keynote-card px-7 py-4 bg-navy text-white">
+          <p class="text-xl font-semibold">
+            «هر جا یه خدمت دیجیتال وجود داره، مدیریت اون خدمت هم اهمیت داره.»
+          </p>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 14: ITIL Pitfalls (کنترل با کلیدهای 1 و 2)
+      ===================================================================== -->
+      <section class="slide" data-slide="14" data-section="چالش‌ها و دام‌های اجرایی">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <div>
+            <span class="text-softorange font-bold text-sm block mb-1">نگاه نقادانه و واقع‌بینانه</span>
+            <h2 class="text-4xl font-extrabold text-navy">آیا <span class="en-term">ITIL</span> همیشه بهترین راه‌حله؟</h2>
+          </div>
+
+          <div class="flex items-center gap-3">
+            <button id="btn-s14-1" onclick="setSlide14Mode(false)" class="interactive-pill active-mode text-sm">
+              نمایش پیچیدگی و بوروکراسی
+            </button>
+            <button id="btn-s14-2" onclick="setSlide14Mode(true)" class="interactive-pill text-sm">
+              ساده‌سازی و حذف بوروکراسی
+            </button>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-12 gap-8 items-center my-auto">
+          <div class="col-span-7 space-y-3.5 stagger stagger-2" id="s14-pitfalls-list">
+            <div class="keynote-card p-4 px-6 flex items-center gap-4 border-r-4 border-r-softorange">
+              <span class="w-8 h-8 rounded-full bg-softorange/20 text-amber-900 font-bold flex items-center justify-center">!</span>
+              <span class="text-xl font-semibold text-charcoal">طراحی فرایندهای پیچیده و دست‌وپاگیر</span>
+            </div>
+            <div class="keynote-card p-4 px-6 flex items-center gap-4 border-r-4 border-r-softorange">
+              <span class="w-8 h-8 rounded-full bg-softorange/20 text-amber-900 font-bold flex items-center justify-center">!</span>
+              <span class="text-xl font-semibold text-charcoal">ایجاد بوروکراسی زیاد و کند شدن تصمیم‌گیری</span>
+            </div>
+            <div class="keynote-card p-4 px-6 flex items-center gap-4 border-r-4 border-r-softorange">
+              <span class="w-8 h-8 rounded-full bg-softorange/20 text-amber-900 font-bold flex items-center justify-center">!</span>
+              <span class="text-xl font-semibold text-charcoal">مستندسازی حجیم اما بدون ارزش عملی</span>
+            </div>
+            <div class="keynote-card p-4 px-6 flex items-center gap-4 border-r-4 border-r-softorange">
+              <span class="w-8 h-8 rounded-full bg-softorange/20 text-amber-900 font-bold flex items-center justify-center">!</span>
+              <span class="text-xl font-semibold text-charcoal">تلاش برای اجرای همه رویه‌ها از همون روز اول</span>
+            </div>
+            <div class="keynote-card p-4 px-6 flex items-center gap-4 border-r-4 border-r-softorange">
+              <span class="w-8 h-8 rounded-full bg-softorange/20 text-amber-900 font-bold flex items-center justify-center">!</span>
+              <span class="text-xl font-semibold text-charcoal">تمرکز روی اجرای کورکورانه فرایند به‌جای تجربه کاربر</span>
+            </div>
+          </div>
+
+          <div class="col-span-5"></div>
+        </div>
+
+        <div class="stagger stagger-3 keynote-card px-7 py-4 border-r-4 border-r-teal">
+          <p class="text-xl font-bold text-navy">
+            «هدف، <span class="en-term">ITIL</span>-محور شدن سازمان نیست؛ هدف، ارزش‌آفرینی بهتر از طریق مدیریت خدماته.»
+          </p>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 15: Future of IT Service Management
+      ===================================================================== -->
+      <section class="slide" data-slide="15" data-section="آینده مدیریت خدمات">
+        <div class="stagger stagger-1">
+          <span class="text-teal font-bold text-sm block mb-1 en-term">AI & Predictive ITSM</span>
+          <h2 class="text-4xl font-extrabold text-navy">از واکنش به پیش‌بینی؛ آینده مدیریت خدمات</h2>
+        </div>
+
+        <div class="grid grid-cols-12 gap-7 items-center my-auto">
+          <div class="col-span-7 space-y-5 stagger stagger-2">
+            <!-- مقایسه دو جریان -->
+            <div class="grid grid-cols-2 gap-4">
+              <div class="keynote-card p-5 bg-white/70">
+                <span class="text-xs font-bold text-charcoal/50 block mb-2">مدل سنتی (واکنشی)</span>
+                <div class="en-term text-lg font-extrabold text-charcoal/80 tracking-wide">
+                  Failure → Report → Fix
+                </div>
+              </div>
+              <div class="keynote-card p-5 bg-white border-2 border-teal">
+                <span class="text-xs font-bold text-teal block mb-2">مدل آینده (پیش‌نگر)</span>
+                <div class="en-term text-lg font-extrabold text-navy tracking-wide">
+                  Monitor → Predict → Prevent
+                </div>
+              </div>
+            </div>
+
+            <!-- 5 نقش فناوری هوشمند -->
+            <div class="keynote-card p-6">
+              <h3 class="text-lg font-bold text-navy mb-4">نقش فناوری‌های نوین و هوش مصنوعی:</h3>
+              <div class="grid grid-cols-2 gap-3 text-base font-medium text-charcoal/90">
+                <div class="flex items-center gap-2.5">
+                  <span class="w-2 h-2 rounded-full bg-teal"></span>
+                  <span>هوش مصنوعی توی تحلیل و دسته‌بندی درخواست‌ها</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <span class="w-2 h-2 rounded-full bg-teal"></span>
+                  <span>چت‌بات‌های هوشمند برای پاسخ‌گویی سریع</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <span class="w-2 h-2 rounded-full bg-teal"></span>
+                  <span>اتوماسیون برای انجام کارهای تکراری</span>
+                </div>
+                <div class="flex items-center gap-2.5">
+                  <span class="w-2 h-2 rounded-full bg-teal"></span>
+                  <span>تحلیل داده برای کشف الگوهای پنهان</span>
+                </div>
+                <div class="col-span-2 flex items-center gap-2.5">
+                  <span class="w-2 h-2 rounded-full bg-softorange"></span>
+                  <span>پایش هوشمند (<span class="en-term font-semibold">AIOps</span>) برای پیش‌بینی اختلال قبل از وقوع</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <div class="col-span-5"></div>
+        </div>
+
+        <div class="stagger stagger-3 keynote-card px-7 py-4 bg-navy text-white">
+          <p class="text-xl font-semibold">
+            «هوش مصنوعی جایگزین مدیریت خدمات نمی‌شه؛ مدیریت خدمات رو هوشمندتر می‌کنه.»
+          </p>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 16: Closing
+      ===================================================================== -->
+      <section class="slide" data-slide="16" data-section="جمع‌بندی و پایان">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <span class="px-4 py-1.5 rounded-full bg-teal/15 text-navy text-sm font-bold">جمع‌بندی نهایی</span>
+          <span class="en-term text-sm font-semibold text-charcoal/50">CONCLUSION</span>
+        </div>
+
+        <div class="grid grid-cols-12 items-center my-auto">
+          <div class="col-span-8 space-y-8">
+            <div class="stagger stagger-2">
+              <h2 class="text-4xl font-extrabold text-navy mb-2">
+                <span class="en-term">ITIL</span> رو توی یه جمله به خاطر بسپار.
+              </h2>
+            </div>
+
+            <div class="stagger stagger-3 keynote-card p-10 bg-white border-r-8 border-r-teal shadow-lg">
+              <p class="text-3xl font-extrabold text-navy leading-relaxed">
+                «فناوری خوب، فقط فناوری‌ای نیست که کار کنه؛ فناوری خوب، خدمتیه که بشه بهش اعتماد کرد و ازش ارزش گرفت.»
+              </p>
+            </div>
+          </div>
+
+          <div class="col-span-4"></div>
+        </div>
+
+        <div class="flex justify-between items-center border-t border-navy/10 pt-4 stagger stagger-4">
+          <span class="en-term text-2xl font-extrabold tracking-wide text-navy">
+            From Technology to <span class="text-teal">Value.</span>
+          </span>
+        </div>
+      </section>
+
+      <!-- =====================================================================
+           SLIDE 17: References / منابع و مراجع علمی
+      ===================================================================== -->
+      <section class="slide" data-slide="17" data-section="منابع و مراجع">
+        <div class="flex justify-between items-center stagger stagger-1">
+          <div>
+            <span class="text-teal font-bold text-sm block mb-1 en-term">Academic & Official References</span>
+            <h2 class="text-4xl font-extrabold text-navy">منابع و مراجع علمی ارائه</h2>
+          </div>
+          <span class="en-term text-sm font-semibold text-charcoal/50">BIBLIOGRAPHY</span>
+        </div>
+
+        <div class="grid grid-cols-12 gap-8 items-center my-auto">
+          <div class="col-span-8 space-y-3.5 stagger stagger-2">
+            <!-- منبع 1 -->
+            <div class="keynote-card p-4 px-6 border-r-4 border-r-teal flex items-start justify-between gap-4">
+              <div class="text-right">
+                <span class="text-xs font-bold text-teal block mb-0.5">مرجع رسمی بنیادین ITIL 4</span>
+                <p class="en-term text-base font-bold text-navy">
+                  AXELOS (2019). <em>ITIL Foundation: ITIL 4 Edition</em>. TSO (The Stationery Office).
+                </p>
+              </div>
+              <span class="font-en font-extrabold text-navy/30 text-lg">01</span>
+            </div>
+
+            <!-- منبع 2 -->
+            <div class="keynote-card p-4 px-6 border-r-4 border-r-navy flex items-start justify-between gap-4">
+              <div class="text-right">
+                <span class="text-xs font-bold text-navy/60 block mb-0.5">راهنمای رویه‌های مدیریتی</span>
+                <p class="en-term text-base font-bold text-navy">
+                  PeopleCert (2023). <em>ITIL 4 Practice Guides: Incident Management, Problem Management, Change Enablement &amp; Service Desk</em>.
+                </p>
+              </div>
+              <span class="font-en font-extrabold text-navy/30 text-lg">02</span>
+            </div>
+
+            <!-- منبع 3 -->
+            <div class="keynote-card p-4 px-6 border-r-4 border-r-teal flex items-start justify-between gap-4">
+              <div class="text-right">
+                <span class="text-xs font-bold text-teal block mb-0.5">مفاهیم کلیدی و پیاده‌سازی</span>
+                <p class="en-term text-base font-bold text-navy">
+                  Agutter, C. (2020). <em>ITIL 4 Essentials: Your Essential Guide for the ITIL 4 Foundation Exam and Beyond</em> (2nd ed.). IT Governance Publishing.
+                </p>
+              </div>
+              <span class="font-en font-extrabold text-navy/30 text-lg">03</span>
+            </div>
+
+            <!-- منبع 4 -->
+            <div class="keynote-card p-4 px-6 border-r-4 border-r-navy flex items-start justify-between gap-4">
+              <div class="text-right">
+                <span class="text-xs font-bold text-navy/60 block mb-0.5">استاندارد بین‌المللی مدیریت خدمات</span>
+                <p class="en-term text-base font-bold text-navy">
+                  ISO/IEC 20000-1:2018 — <em>Information technology — Service management — Part 1: Service management system requirements</em>.
+                </p>
+              </div>
+              <span class="font-en font-extrabold text-navy/30 text-lg">04</span>
+            </div>
+
+            <!-- منبع 5 -->
+            <div class="keynote-card p-4 px-6 border-r-4 border-r-softorange flex items-start justify-between gap-4">
+              <div class="text-right">
+                <span class="text-xs font-bold text-amber-800 block mb-0.5">استراتژی دیجیتال و سیستم ارزش خدمت</span>
+                <p class="en-term text-base font-bold text-navy">
+                  Forbes, R., &amp; Taylor, S. (2019). <em>ITIL 4: Digital and IT Strategy &amp; Service Value System Framework</em>. AXELOS Global Best Practice.
+                </p>
+              </div>
+              <span class="font-en font-extrabold text-navy/30 text-lg">05</span>
+            </div>
+          </div>
+
+          <div class="col-span-4"></div>
+        </div>
+
+        <div class="flex justify-between items-center border-t border-navy/10 pt-4 stagger stagger-3">
+          <span class="text-sm font-semibold text-charcoal/70">پایان ارائه — ممنون از توجهتون</span>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- نوار وضعیت پایین صفحه (بدون دکمه‌های نمای کلی، تمام‌صفحه و فلش‌ها) -->
+    <footer id="hud-controls">
+      <div class="flex items-center gap-4">
+        <span id="hud-slide-num" class="font-en font-extrabold text-navy text-base tracking-wider">01 / 17</span>
+        <span class="text-charcoal/25">|</span>
+        <span id="hud-section-title" class="text-sm font-bold text-charcoal/70">آغاز ارائه</span>
+      </div>
+    </footer>
+
+    <!-- نوار پیشرفت باریک -->
+    <div id="progress-track">
+      <div id="progress-bar"></div>
+    </div>
+
+    <!-- نمای کلی اسلایدها (باز و بسته شدن با Ctrl + Shift) -->
+    <div id="overview-modal">
+      <div class="flex justify-between items-center mb-6">
+        <div>
+          <h3 class="text-2xl font-extrabold text-navy">نمای کلی اسلایدهای ارائه (<span class="en-term">Overview Mode</span>)</h3>
+        </div>
+      </div>
+      <div id="overview-grid" class="grid grid-cols-4 gap-3.5 flex-1 overflow-y-auto pb-4">
+        <!-- با جاوااسکریپت پر می‌شود -->
+      </div>
+    </div>
+
+  </div>
+</div>
+
+<script>
+  /**
+   * ============================================================================
+   * 1. مدیریت مقیاس‌بندی 16:9 واکنش‌گرا برای لپ‌تاپ و پروژکتور بدون اسکرول
+   * ============================================================================
+   */
+  const stageEl = document.getElementById('presentation-stage');
+  function fitPresentationStage() {
+    const targetW = 1600;
+    const targetH = 900;
+    const winW = window.innerWidth;
+    const winH = window.innerHeight;
+    const scale = Math.min(winW / targetW, winH / targetH);
+    stageEl.style.transform = `scale(${scale})`;
+  }
+  window.addEventListener('resize', fitPresentationStage);
+  fitPresentationStage();
+
+  /**
+   * ============================================================================
+   * 2. وضعیت ارائه و ناوبری هوشمند RTL (چپ = بعدی، راست = قبلی + گام‌های داخلی)
+   * ============================================================================
+   */
+  const slides = Array.from(document.querySelectorAll('.slide'));
+  const totalSlides = slides.length;
+  let currentSlide = 0;
+  let isOverviewOpen = false;
+
+  // وضعیت گام‌های داخلی اسلایدهای چندمرحله‌ای (6، 7، 8، 11)
+  let currentSVS = 0;        // اسلاید 6 (index 5): 0..4
+  let currentPrinciple = 0;  // اسلاید 7 (index 6): 0..6
+  let currentPractice = 0;   // اسلاید 8 (index 7): 0..5
+  let currentTimeline = 0;   // اسلاید 11 (index 10): 0..5
+
+  const slideMeta = [
+    { num: '01', title: 'ITIL — از فناوری تا خلق ارزش', sub: 'آغاز ارائه' },
+    { num: '02', title: 'یه روز بدون IT؛ چه اتفاقی می‌افته؟', sub: 'اهمیت خدمات IT' },
+    { num: '03', title: 'ما فناوری نمی‌خوایم؛ ما نتیجه می‌خوایم!', sub: 'فناوری در برابر ارزش' },
+    { num: '04', title: 'ITIL چیه؟', sub: 'معرفی ITIL' },
+    { num: '05', title: 'ITIL با چه مشکلی مقابله می‌کنه؟', sub: 'مسئله‌ای که ITIL حل می‌کند' },
+    { num: '06', title: 'Service Value System (SVS)', sub: 'سیستم ارزش خدمت' },
+    { num: '07', title: '۷ اصل راهنما؛ قطب‌نمای تصمیم‌گیری', sub: 'هفت اصل راهنما' },
+    { num: '08', title: 'جعبه ابزار ITIL؛ شش رویه کاربردی', sub: 'رویه‌های کلیدی' },
+    { num: '09', title: 'Incident ≠ Problem', sub: 'تفاوت رخداد و مسئله' },
+    { num: '10', title: 'چهار بُعد مدیریت خدمات', sub: 'Four Dimensions' },
+    { num: '11', title: '۸ صبح؛ سامانه انتخاب واحد از دسترس خارج می‌شه!', sub: 'سناریوی واقعی' },
+    { num: '12', title: 'از کجا بفهمیم ITIL موفق بوده؟', sub: 'شاخص‌های KPI' },
+    { num: '13', title: 'ITIL فقط برای شرکت‌های IT نیست.', sub: 'کاربردهای گسترده' },
+    { num: '14', title: 'آیا ITIL همیشه بهترین راه‌حله؟', sub: 'چالش‌ها و دام‌ها' },
+    { num: '15', title: 'از واکنش به پیش‌بینی؛ آینده مدیریت خدمات', sub: 'آینده ITSM و هوش مصنوعی' },
+    { num: '16', title: 'ITIL رو توی یه جمله به خاطر بسپار.', sub: 'جمع‌بندی و پایان' },
+    { num: '17', title: 'منابع و مراجع علمی ارائه', sub: 'منابع و مراجع' }
+  ];
+
+  // ساخت گرید نمای کلی
+  const overviewGrid = document.getElementById('overview-grid');
+  slideMeta.forEach((meta, idx) => {
+    const item = document.createElement('div');
+    item.className = 'overview-item' + (idx === 0 ? ' current' : '');
+    item.dataset.idx = idx;
+    item.innerHTML = `
+      <div class="flex justify-between items-center mb-2">
+        <span class="font-en font-extrabold text-teal text-sm">${meta.num}</span>
+        <span class="text-xs text-charcoal/50">${meta.sub}</span>
+      </div>
+      <div class="font-bold text-navy text-base leading-snug">${meta.title}</div>
+    `;
+    item.onclick = () => {
+      goToSlide(idx);
+      toggleOverview(false);
+    };
+    overviewGrid.appendChild(item);
+  });
+
+  function updateHUD() {
+    const numStr = String(currentSlide + 1).padStart(2, '0');
+    document.getElementById('hud-slide-num').textContent = `${numStr} / ${totalSlides}`;
+    document.getElementById('hud-section-title').textContent = slideMeta[currentSlide].sub;
+    const pct = ((currentSlide + 1) / totalSlides) * 100;
+    document.getElementById('progress-bar').style.width = `${pct}%`;
+
+    document.querySelectorAll('.overview-item').forEach((el, i) => {
+      el.classList.toggle('current', i === currentSlide);
+    });
+  }
+
+  function goToSlide(index) {
+    if (index < 0 || index >= totalSlides || index === currentSlide) return;
+    const direction = index > currentSlide ? 'next' : 'prev';
+
+    slides[currentSlide].classList.remove('active');
+    slides[currentSlide].classList.add(direction === 'next' ? 'exit-next' : 'exit-prev');
+
+    const prevIdx = currentSlide;
+    setTimeout(() => {
+      slides[prevIdx].classList.remove('exit-next', 'exit-prev');
+    }, 600);
+
+    currentSlide = index;
+    slides[currentSlide].classList.add('active');
+    updateHUD();
+    update3DSceneForSlide(currentSlide);
+  }
+
+  // حرکت به جلو (با کلید فلش چپ یا Space): ابتدا گام‌های داخلی اسلایدهای ۶، ۷، ۸ و ۱۱ را طی می‌کند
+  function handleStepForward() {
+    if (isOverviewOpen) return;
+
+    // اسلاید ۶ (index 5): جابه‌جایی بین ۵ باکس SVS
+    if (currentSlide === 5 && currentSVS < 4) {
+      highlightSVS(currentSVS + 1);
+      return;
+    }
+    // اسلاید ۷ (index 6): جابه‌جایی نرم بین ۷ اصل راهنما
+    if (currentSlide === 6 && currentPrinciple < 6) {
+      selectPrinciple(currentPrinciple + 1);
+      return;
+    }
+    // اسلاید ۸ (index 7): جابه‌جایی بین ۶ رویه ITIL
+    if (currentSlide === 7 && currentPractice < 5) {
+      selectPractice(currentPractice + 1);
+      return;
+    }
+    // اسلاید ۱۱ (index 10): جابه‌جایی نرم بین ۶ استپ سناریو
+    if (currentSlide === 10 && currentTimeline < 5) {
+      selectTimelineStep(currentTimeline + 1);
+      return;
+    }
+
+    if (currentSlide < totalSlides - 1) {
+      goToSlide(currentSlide + 1);
+    }
+  }
+
+  // حرکت به عقب (با کلید فلش راست یا Backspace)
+  function handleStepBackward() {
+    if (isOverviewOpen) return;
+
+    if (currentSlide === 5 && currentSVS > 0) {
+      highlightSVS(currentSVS - 1);
+      return;
+    }
+    if (currentSlide === 6 && currentPrinciple > 0) {
+      selectPrinciple(currentPrinciple - 1);
+      return;
+    }
+    if (currentSlide === 7 && currentPractice > 0) {
+      selectPractice(currentPractice - 1);
+      return;
+    }
+    if (currentSlide === 10 && currentTimeline > 0) {
+      selectTimelineStep(currentTimeline - 1);
+      return;
+    }
+
+    if (currentSlide > 0) {
+      goToSlide(currentSlide - 1);
+    }
+  }
+
+  function toggleOverview(forceState) {
+    isOverviewOpen = typeof forceState === 'boolean' ? forceState : !isOverviewOpen;
+    document.getElementById('overview-modal').classList.toggle('open', isOverviewOpen);
+  }
+
+  function toggleFullscreen() {
+    if (!document.fullscreenElement) {
+      document.documentElement.requestFullscreen().catch(() => {});
+    } else {
+      if (document.exitFullscreen) document.exitFullscreen();
+    }
+  }
+
+  // کنترل‌های کیبورد سفارشی
+  window.addEventListener('keydown', (e) => {
+    // Ctrl + Shift برای باز و بسته کردن نمای کلی (Overview Mode)
+    if (e.ctrlKey && e.shiftKey && (e.key === 'Control' || e.key === 'Shift')) {
+      e.preventDefault();
+      toggleOverview();
+      return;
+    }
+
+    // CapsLock + F برای تمام‌صفحه (Fullscreen)
+    if (e.getModifierState && e.getModifierState('CapsLock') && (e.key === 'f' || e.key === 'F')) {
+      e.preventDefault();
+      toggleFullscreen();
+      return;
+    }
+
+    if (isOverviewOpen) return;
+
+    // کلیدهای عددی 1 و 2 برای تغییر وضعیت در اسلایدهای ۵، ۹، ۱۰ و ۱۴
+    if (e.key === '1') {
+      if (currentSlide === 4) { setSlide5Mode('chaos'); return; }
+      if (currentSlide === 8) { setSlide9Mode('incident'); return; }
+      if (currentSlide === 9) { setSlide10Mode(true); return; }
+      if (currentSlide === 13) { setSlide14Mode(false); return; }
+    }
+    if (e.key === '2') {
+      if (currentSlide === 4) { setSlide5Mode('order'); return; }
+      if (currentSlide === 8) { setSlide9Mode('problem'); return; }
+      if (currentSlide === 9) { setSlide10Mode(false); return; }
+      if (currentSlide === 13) { setSlide14Mode(true); return; }
+    }
+
+    switch (e.key) {
+      // فلش چپ = رفتن به بعدی (مطابق جهت RTL فارسی)
+      case 'ArrowLeft':
+      case ' ':
+        e.preventDefault();
+        handleStepForward();
+        break;
+      // فلش راست = برگشت به قبلی (مطابق جهت RTL فارسی)
+      case 'ArrowRight':
+      case 'Backspace':
+        e.preventDefault();
+        handleStepBackward();
+        break;
+      case 'Home':
+        e.preventDefault();
+        goToSlide(0);
+        break;
+      case 'End':
+        e.preventDefault();
+        goToSlide(totalSlides - 1);
+        break;
+    }
+  });
+
+  /**
+   * ============================================================================
+   * 3. تعامل‌های اختصاصی اسلایدها (Slide Interactions)
+   * ============================================================================
+   */
+
+  // Slide 02: شبیه‌سازی اختلال و بازگردانی شبکه
+  let s2Disrupted = true;
+  function toggleSlide2Disruption() {
+    s2Disrupted = !s2Disrupted;
+    const cards = document.querySelectorAll('.s2-service-card');
+    const badges = document.querySelectorAll('.s2-badge');
+    const btnText = document.getElementById('s2-btn-text');
+    const dot = document.getElementById('s2-status-dot');
+
+    cards.forEach((c, idx) => {
+      if (s2Disrupted) {
+        c.classList.remove('border-r-teal');
+        c.classList.add('border-r-softorange');
+        badges[idx].className = 's2-badge px-2.5 py-0.5 rounded-full text-xs font-bold bg-softorange/20 text-amber-800';
+        badges[idx].textContent = ['خارج از دسترس', 'اختلال پرداخت', 'توقف آموزش', 'قطع دسترسی'][idx];
+      } else {
+        c.classList.remove('border-r-softorange');
+        c.classList.add('border-r-teal');
+        badges[idx].className = 's2-badge px-2.5 py-0.5 rounded-full text-xs font-bold bg-teal/20 text-navy';
+        badges[idx].textContent = 'سرویس فعال و پایدار';
+      }
+    });
+
+    if (s2Disrupted) {
+      btnText.textContent = 'وصل کردن دوباره شبکه';
+      dot.className = 'w-3 h-3 rounded-full bg-softorange pulse-dot';
+    } else {
+      btnText.textContent = 'شبیه‌سازی دوباره اختلال';
+      dot.className = 'w-3 h-3 rounded-full bg-teal pulse-dot';
+    }
+    state3D.s2Disrupted = s2Disrupted;
+  }
+
+  // Slide 05: تغییر وضعیت لپ‌تاپ دانشگاه (کلید 1 = بدون ITIL / کلید 2 = با ITIL)
+  function setSlide5Mode(mode) {
+    const isChaos = mode === 'chaos';
+    document.getElementById('btn-s5-chaos').classList.toggle('active-mode', isChaos);
+    document.getElementById('btn-s5-order').classList.toggle('active-mode', !isChaos);
+    document.getElementById('s5-card-chaos').classList.toggle('keynote-card-active', isChaos);
+    document.getElementById('s5-card-order').classList.toggle('keynote-card-active', !isChaos);
+    state3D.s5Order = !isChaos;
+  }
+
+  // Slide 06: SVS انتخاب جزء حلقه
+  function highlightSVS(idx) {
+    currentSVS = idx;
+    document.querySelectorAll('.svs-item').forEach((el, i) => {
+      el.classList.toggle('keynote-card-active', i === idx);
+    });
+    state3D.svsActiveIndex = idx;
+  }
+
+  // Slide 07: ۷ اصل راهنما با انیمیشن نرم جابه‌جایی
+  const principlesData = [
+    { en: 'Focus on Value', fa: 'تمرکز بر ارزش', desc: 'هر کاری که توی سازمان انجام می‌دیم باید مستقیم یا غیرمستقیم برای کاربرها و ذی‌نفع‌ها یه ارزش واقعی بسازه.' },
+    { en: 'Start Where You Are', fa: 'از وضعیت موجود شروع کنید', desc: 'بدون اینکه همه‌چیز رو از صفر خراب کنیم، دارایی‌ها، فرایندها و توانمندی‌های فعلی رو می‌سنجیم و ازشون استفاده می‌کنیم.' },
+    { en: 'Progress Iteratively with Feedback', fa: 'پیشرفت تدریجی با بازخورد', desc: 'کارها رو به قدم‌های کوچیک و قابل مدیریت تقسیم می‌کنیم و بعد از هر قدم با بازخورد واقعی مسیر رو اصلاح می‌کنیم.' },
+    { en: 'Collaborate and Promote Visibility', fa: 'همکاری و شفافیت', desc: 'کار تیمی بین بخش‌های مختلف و شفافیت اطلاعات، جلوی جزیره‌ای کار کردن و دوباره‌کاری‌ها رو می‌گیره.' },
+    { en: 'Think and Work Holistically', fa: 'تفکر کل‌نگر', desc: 'هیچ خدمتی توی خلأ کار نمی‌کنه؛ آدم‌ها، فناوری، شرکا و فرایندها رو باید به شکل یه کل یکپارچه ببینیم.' },
+    { en: 'Keep It Simple and Practical', fa: 'ساده و کاربردی نگه دارید', desc: 'مراحل و فرایندهایی که هیچ ارزشی نمی‌سازن رو حذف می‌کنیم و ساده‌ترین راه مؤثر رو انتخاب می‌کنیم.' },
+    { en: 'Optimize and Automate', fa: 'بهینه‌سازی و خودکارسازی', desc: 'اول فرایندها رو بهینه و شفاف می‌کنیم و بعد کارهای تکراری رو برای سرعت و دقت بیشتر خودکار می‌کنیم.' }
+  ];
+
+  function selectPrinciple(idx) {
+    currentPrinciple = idx;
+    const p = principlesData[idx];
+    const spotlight = document.getElementById('principle-spotlight');
+
+    // انیمیشن نرم هنگام جابه‌جایی بین اصول (مشابه اسلاید ۱۱)
+    spotlight.classList.add('step-switching');
+    setTimeout(() => {
+      document.getElementById('p-badge').textContent = `اصل ${idx + 1} از ۷`;
+      document.getElementById('p-en').textContent = p.en;
+      document.getElementById('p-fa').textContent = p.fa;
+      document.getElementById('p-desc').textContent = p.desc;
+      spotlight.classList.remove('step-switching');
+    }, 170);
+
+    document.getElementById('principle-counter').textContent = `0${idx + 1} / 07`;
+    document.querySelectorAll('.p-pill').forEach((btn, i) => {
+      btn.classList.toggle('keynote-card-active', i === idx);
+      btn.classList.toggle('keynote-card', i !== idx);
+    });
+    state3D.principleIndex = idx;
+  }
+
+  // Slide 08: رویه‌های ITIL
+  function selectPractice(idx) {
+    currentPractice = idx;
+    document.querySelectorAll('.practice-card').forEach((card, i) => {
+      card.classList.toggle('keynote-card-active', i === idx);
+    });
+    state3D.practiceIndex = idx;
+  }
+
+  // Slide 09: Incident vs Problem (کلید 1 و 2)
+  function setSlide9Mode(mode) {
+    const isInc = mode === 'incident';
+    document.getElementById('btn-mode-incident').classList.toggle('active-mode', isInc);
+    document.getElementById('btn-mode-problem').classList.toggle('active-mode', !isInc);
+
+    document.getElementById('card-incident').classList.toggle('keynote-card-active', isInc);
+    document.getElementById('card-problem').classList.toggle('keynote-card-active', !isInc);
+
+    document.getElementById('s9-3d-caption').textContent = isInc
+      ? 'وضعیت فعلی مدل: بازیابی سریع قطعه برای برقراری فوری سرویس'
+      : 'وضعیت فعلی مدل: باز شدن ساختار مکعب و اصلاح ریشه‌ای هسته داخلی';
+
+    state3D.s9Mode = mode;
+  }
+
+  // Slide 10: Four Dimensions Assembly (کلید 1 و 2)
+  function setSlide10Mode(assembled) {
+    document.getElementById('btn-s10-1').classList.toggle('active-mode', assembled);
+    document.getElementById('btn-s10-2').classList.toggle('active-mode', !assembled);
+    state3D.s10Assembled = assembled;
+  }
+
+  // Slide 11: Real-World Scenario Timeline با انیمیشن نرم
+  const timelineData = [
+    { title: '۱. شناسایی افزایش بار (Monitoring)', time: '08:01 AM', desc: 'سیستم پایش هوشمند، جهش ناگهانی درخواست‌ها و کندی شدید سرورهای انتخاب واحد رو قبل از اینکه دانشجوها تماس بگیرن شناسایی می‌کنه.' },
+    { title: '۲. ثبت اختلال (Incident)', time: '08:03 AM', desc: 'رخداد با یه کد مشخص توی سامانه ثبت می‌شه تا همه گزارش‌های دانشجوها به یه پرونده واحد وصل بشن و سردرگمی پیش نیاد.' },
+    { title: '۳. اولویت‌بندی بر اساس اثر (Prioritization)', time: '08:05 AM', desc: 'به خاطر زمان حساس انتخاب واحد و درگیری هزاران دانشجو، سطح اولویت «بحرانی (Critical)» تعیین می‌شه.' },
+    { title: '۴. اقدام تیم فنی (Response)', time: '08:12 AM', desc: 'تیم زیرساخت منابع پردازشی موقت رو بالا می‌بره و ترافیک رو متعادل می‌کنه؛ سامانه انتخاب واحد دوباره در دسترس قرار می‌گیره.' },
+    { title: '۵. تحلیل علت اصلی (Problem Analysis)', time: '11:30 AM', desc: 'بعد از آروم شدن اوضاع، تیم فنی لاگ‌ها رو بررسی می‌کنه و می‌فهمه یه کوئری بهینه‌نشده توی دیتابیس موقع ثبت هم‌زمان درس باعث قفل شدن سیستم شده.' },
+    { title: '۶. اصلاح برای ترم آینده (Continual Improvement)', time: 'NEXT TERM', desc: 'کوئری دیتابیس بازنویسی می‌شه، تست بار انجام می‌گیره و ظرفیت خودکار برای ترم‌های بعدی فعال می‌شه.' }
+  ];
+
+  function selectTimelineStep(idx) {
+    currentTimeline = idx;
+    const item = timelineData[idx];
+    const detailCard = document.getElementById('tl-detail-card');
+
+    detailCard.classList.add('step-switching');
+    setTimeout(() => {
+      document.getElementById('tl-title').textContent = item.title;
+      document.getElementById('tl-time').textContent = item.time;
+      document.getElementById('tl-desc').textContent = item.desc;
+      detailCard.classList.remove('step-switching');
+    }, 170);
+
+    document.querySelectorAll('.tl-btn').forEach((btn, i) => {
+      btn.classList.toggle('keynote-card-active', i === idx);
+      btn.classList.toggle('keynote-card', i !== idx);
+    });
+    state3D.timelineStep = idx;
+  }
+
+  // Slide 14: Simplification (کلید 1 و 2)
+  function setSlide14Mode(simplified) {
+    document.getElementById('btn-s14-1').classList.toggle('active-mode', !simplified);
+    document.getElementById('btn-s14-2').classList.toggle('active-mode', simplified);
+    state3D.s14Simplified = simplified;
+  }
+
+  /**
+   * ============================================================================
+   * 4. موتور گرافیکی سه‌بعدی Three.js (مدل‌های دقیق، منطقی و مرتبط با هر اسلاید)
+   * ============================================================================
+   */
+  const state3D = {
+    slide: 0,
+    mouseX: 0,
+    mouseY: 0,
+    s2Disrupted: true,
+    s5Order: false,
+    svsActiveIndex: 0,
+    principleIndex: 0,
+    practiceIndex: 0,
+    s9Mode: 'incident',
+    s10Assembled: true,
+    timelineStep: 0,
+    s14Simplified: false
+  };
+
+  let scene, camera, renderer, rootGroup;
+  let slideGroups = [];
+  let webglAvailable = true;
+
+  function initThreeJS() {
+    const container = document.getElementById('three-canvas-container');
+    try {
+      scene = new THREE.Scene();
+      camera = new THREE.PerspectiveCamera(40, 1600 / 900, 0.1, 100);
+      camera.position.set(0, 0, 13);
+
+      renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+      renderer.setSize(1600, 900);
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+      container.appendChild(renderer.domElement);
+
+      const ambientLight = new THREE.AmbientLight(0xffffff, 0.78);
+      scene.add(ambientLight);
+
+      const dirLight1 = new THREE.DirectionalLight(0xffffff, 0.65);
+      dirLight1.position.set(6, 10, 8);
+      scene.add(dirLight1);
+
+      const dirLight2 = new THREE.DirectionalLight(0x31C6B4, 0.35);
+      dirLight2.position.set(-8, -5, 6);
+      scene.add(dirLight2);
+
+      rootGroup = new THREE.Group();
+      scene.add(rootGroup);
+
+      buildAllSlide3DModels();
+      update3DSceneForSlide(0);
+    } catch (err) {
+      webglAvailable = false;
+      container.innerHTML = `
+        <svg viewBox="0 0 1600 900" class="w-full h-full opacity-25">
+          <circle cx="340" cy="450" r="220" fill="none" stroke="#17243B" stroke-width="1.5" stroke-dasharray="6 6"/>
+          <circle cx="340" cy="450" r="140" fill="none" stroke="#31C6B4" stroke-width="2"/>
+        </svg>`;
+    }
+  }
+
+  const matNavy = () => new THREE.MeshStandardMaterial({ color: 0x17243B, roughness: 0.35, metalness: 0.15 });
+  const matTeal = () => new THREE.MeshStandardMaterial({ color: 0x31C6B4, roughness: 0.3, metalness: 0.1 });
+  const matOrange = () => new THREE.MeshStandardMaterial({ color: 0xF0A45D, roughness: 0.35, metalness: 0.1 });
+  const matWhite = () => new THREE.MeshStandardMaterial({ color: 0xFFFFFF, roughness: 0.25, metalness: 0.05 });
+
+  function buildAllSlide3DModels() {
+    const leftPosX = -3.7;
+
+    // --- SLIDE 01: کره شبکه متصل و هسته ارزش ---
+    const g1 = new THREE.Group();
+    g1.position.set(leftPosX, 0.1, 0);
+    const icoGeo = new THREE.IcosahedronGeometry(2.3, 1);
+    const wireMat = new THREE.MeshBasicMaterial({ color: 0x17243B, wireframe: true, transparent: true, opacity: 0.18 });
+    g1.add(new THREE.Mesh(icoGeo, wireMat));
+
+    const innerSphere = new THREE.Mesh(new THREE.SphereGeometry(1.1, 32, 32), matTeal());
+    innerSphere.material.transparent = true;
+    innerSphere.material.opacity = 0.24;
+    g1.add(innerSphere);
+
+    const posAttr = icoGeo.attributes.position;
+    const nodeGeo = new THREE.SphereGeometry(0.11, 16, 16);
+    const addedVerts = new Set();
+    for (let i = 0; i < posAttr.count; i++) {
+      const key = `${posAttr.getX(i).toFixed(2)},${posAttr.getY(i).toFixed(2)},${posAttr.getZ(i).toFixed(2)}`;
+      if (!addedVerts.has(key)) {
+        addedVerts.add(key);
+        const node = new THREE.Mesh(nodeGeo, addedVerts.size % 3 === 0 ? matTeal() : matNavy());
+        node.position.set(posAttr.getX(i), posAttr.getY(i), posAttr.getZ(i));
+        g1.add(node);
+      }
+    }
+    slideGroups[0] = g1;
+
+    // --- SLIDE 02: چهار خدمت حیاتی (بانک، کارت‌خوان فروشگاه، دانشگاه، کامپیوتر کارمند) متصل به سرور مرکزی ---
+    const g2 = new THREE.Group();
+    g2.position.set(leftPosX, 0.05, 0);
+    g2.userData.beacons = [];
+    g2.userData.links = [];
+
+    // سرور مرکزی شبکه
+    const centralHub = new THREE.Mesh(new THREE.CylinderGeometry(0.45, 0.45, 0.9, 24), matNavy());
+    g2.add(centralHub);
+
+    // 1. بانک (ساختمان ستون‌دار با سقف مثلثی)
+    const bankGrp = new THREE.Group();
+    bankGrp.position.set(-1.45, 1.35, 0);
+    const bankBase = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.65, 0.75), matWhite());
+    const bankRoof = new THREE.Mesh(new THREE.ConeGeometry(0.82, 0.42, 4), matNavy());
+    bankRoof.position.y = 0.54;
+    bankRoof.rotation.y = Math.PI / 4;
+    const b1 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), matOrange());
+    b1.position.set(0, 0.9, 0);
+    bankGrp.add(bankBase, bankRoof, b1);
+    g2.add(bankGrp);
+    g2.userData.beacons.push(b1);
+
+    // 2. کارت‌خوان فروشگاه (POS Terminal با کارت بانکی)
+    const posGrp = new THREE.Group();
+    posGrp.position.set(1.45, 1.35, 0);
+    const posBody = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.9, 0.4), matNavy());
+    posBody.rotation.x = -0.25;
+    const posScreen = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.38, 0.06), matOrange());
+    posScreen.position.set(0, 0.16, 0.2);
+    posScreen.rotation.x = -0.25;
+    posGrp.add(posBody, posScreen);
+    g2.add(posGrp);
+    g2.userData.beacons.push(posScreen);
+
+    // 3. دانشگاه (کلاه فارغ‌التحصیلی روی ساختمان آموزش)
+    const uniGrp = new THREE.Group();
+    uniGrp.position.set(-1.45, -1.35, 0);
+    const uniTower = new THREE.Mesh(new THREE.BoxGeometry(0.8, 0.85, 0.7), matWhite());
+    const capBoard = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.1, 1.05), matNavy());
+    capBoard.position.y = 0.5;
+    const b3 = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 16), matOrange());
+    b3.position.set(0, 0.78, 0);
+    uniGrp.add(uniTower, capBoard, b3);
+    g2.add(uniGrp);
+    g2.userData.beacons.push(b3);
+
+    // 4. میز کارمند (مانیتور و پایه)
+    const deskGrp = new THREE.Group();
+    deskGrp.position.set(1.45, -1.35, 0);
+    const monitor = new THREE.Mesh(new THREE.BoxGeometry(1.05, 0.68, 0.1), matNavy());
+    monitor.position.y = 0.15;
+    const monScreen = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.54, 0.04), matOrange());
+    monScreen.position.set(0, 0.15, 0.05);
+    const stand = new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.32, 0.24), matWhite());
+    stand.position.y = -0.32;
+    deskGrp.add(monitor, monScreen, stand);
+    g2.add(deskGrp);
+    g2.userData.beacons.push(monScreen);
+
+    // خطوط اتصال از مرکز به ۴ خدمت
+    const coords = [[-1.45, 1.35], [1.45, 1.35], [-1.45, -1.35], [1.45, -1.35]];
+    coords.forEach(([cx, cy]) => {
+      const link = new THREE.Mesh(new THREE.CylinderGeometry(0.035, 0.035, 1.75, 12), matOrange());
+      link.position.set(cx * 0.5, cy * 0.5, 0);
+      link.rotation.z = Math.atan2(cy, cx) - Math.PI / 2;
+      g2.add(link);
+      g2.userData.links.push(link);
+    });
+
+    slideGroups[1] = g2;
+
+    // --- SLIDE 03: رک سرور (فناوری) متصل به الماس درخشان (ارزش و نتیجه) ---
+    const g3 = new THREE.Group();
+    g3.position.set(-4.35, 0.1, 0);
+    const serverRack = new THREE.Mesh(new THREE.BoxGeometry(0.85, 1.85, 0.85), matNavy());
+    serverRack.position.set(-1.3, -0.05, 0);
+    g3.add(serverRack);
+    for (let s = 0; s < 3; s++) {
+      const blade = new THREE.Mesh(new THREE.BoxGeometry(0.65, 0.14, 0.06), matTeal());
+      blade.position.set(-1.3, 0.5 - s * 0.45, 0.43);
+      g3.add(blade);
+    }
+    const bridge = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 2.2, 16), matTeal());
+    bridge.rotation.z = Math.PI / 2;
+    g3.add(bridge);
+    const valueGem = new THREE.Mesh(new THREE.OctahedronGeometry(0.88, 0), matTeal());
+    valueGem.position.set(1.3, 0.05, 0);
+    g3.add(valueGem);
+    slideGroups[2] = g3;
+
+    // --- SLIDE 04: چارچوب منظم ITIL با ۴ ماژول هماهنگ ---
+    const g4 = new THREE.Group();
+    g4.position.set(leftPosX, 0.1, 0);
+    const frameOuter = new THREE.Mesh(new THREE.TorusGeometry(1.75, 0.14, 16, 4), matNavy());
+    frameOuter.rotation.z = Math.PI / 4;
+    g4.add(frameOuter);
+    for (let i = 0; i < 4; i++) {
+      const ang = (i / 4) * Math.PI * 2 + Math.PI / 4;
+      const mod = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.68, 0.45), i % 2 === 0 ? matTeal() : matWhite());
+      mod.position.set(Math.cos(ang) * 0.72, Math.sin(ang) * 0.72, 0);
+      g4.add(mod);
+    }
+    slideGroups[3] = g4;
+
+    // --- SLIDE 05: لپ‌تاپ انتخاب واحد دانشگاه با نمایشگر وضعیت ---
+    const g5 = new THREE.Group();
+    g5.position.set(-4.75, -0.15, 0);
+    const laptopBase = new THREE.Mesh(new THREE.BoxGeometry(2.5, 0.14, 1.75), matWhite());
+    laptopBase.position.set(0, -0.55, 0.35);
+    const keyboardDeck = new THREE.Mesh(new THREE.BoxGeometry(2.1, 0.03, 1.1), matNavy());
+    keyboardDeck.position.set(0, -0.47, 0.25);
+
+    const screenPivot = new THREE.Group();
+    screenPivot.position.set(0, -0.48, -0.5);
+    screenPivot.rotation.x = -0.22;
+    const lid = new THREE.Mesh(new THREE.BoxGeometry(2.5, 1.65, 0.1), matNavy());
+    lid.position.set(0, 0.82, 0);
+    const displayPanel = new THREE.Mesh(new THREE.BoxGeometry(2.26, 1.42, 0.04), matOrange());
+    displayPanel.position.set(0, 0.82, 0.05);
+    screenPivot.add(lid, displayPanel);
+
+    const statusRing = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.08, 16, 32), matOrange());
+    statusRing.position.set(0, 1.55, -0.35);
+    g5.add(laptopBase, keyboardDeck, screenPivot, statusRing);
+    g5.userData.displayPanel = displayPanel;
+    g5.userData.statusRing = statusRing;
+    slideGroups[4] = g5;
+
+    // --- SLIDE 06: Service Value System (SVS) حلقه ۵ بخشی حول هسته Value ---
+    const g6 = new THREE.Group();
+    g6.position.set(leftPosX, 0.1, 0);
+    const valueCore = new THREE.Mesh(new THREE.OctahedronGeometry(0.85, 1), matTeal());
+    g6.add(valueCore);
+    const outerTorus6 = new THREE.Mesh(new THREE.TorusGeometry(2.15, 0.08, 16, 64), matNavy());
+    g6.add(outerTorus6);
+    g6.userData.svsNodes = [];
+    for (let i = 0; i < 5; i++) {
+      const ang = (i / 5) * Math.PI * 2 + Math.PI / 2;
+      const orb = new THREE.Mesh(new THREE.SphereGeometry(0.36, 24, 24), i === 0 ? matTeal() : matNavy());
+      orb.position.set(Math.cos(ang) * 2.15, Math.sin(ang) * 2.15, 0);
+      g6.add(orb);
+      g6.userData.svsNodes.push(orb);
+    }
+    slideGroups[5] = g6;
+
+    // --- SLIDE 07: قطب‌نمای سه‌بعدی ۷ اصل راهنما ---
+    const g7 = new THREE.Group();
+    g7.position.set(-4.4, 0.1, 0);
+    const compassBezel = new THREE.Mesh(new THREE.TorusGeometry(2.05, 0.1, 16, 64), matNavy());
+    g7.add(compassBezel);
+    g7.userData.pNodes = [];
+    for (let i = 0; i < 7; i++) {
+      const ang = (i / 7) * Math.PI * 2 + Math.PI / 2;
+      const pMesh = new THREE.Mesh(new THREE.OctahedronGeometry(0.28, 0), i === 0 ? matTeal() : matNavy());
+      pMesh.position.set(Math.cos(ang) * 1.72, Math.sin(ang) * 1.72, 0);
+      g7.add(pMesh);
+      g7.userData.pNodes.push(pMesh);
+    }
+    const needleGrp = new THREE.Group();
+    const needleNorth = new THREE.Mesh(new THREE.ConeGeometry(0.18, 1.25, 4), matTeal());
+    needleNorth.position.y = 0.62;
+    const needleSouth = new THREE.Mesh(new THREE.ConeGeometry(0.18, 0.95, 4), matWhite());
+    needleSouth.position.y = -0.48;
+    needleSouth.rotation.z = Math.PI;
+    needleGrp.add(needleNorth, needleSouth);
+    g7.add(needleGrp);
+    g7.userData.needle = needleGrp;
+    slideGroups[6] = g7;
+
+    // --- SLIDE 08: جعبه ابزار سه‌بعدی با ۶ ابزار متمایز ---
+    const g8 = new THREE.Group();
+    g8.position.set(-4.8, 0.05, 0);
+    const tray = new THREE.Mesh(new THREE.BoxGeometry(2.6, 3.6, 0.35), matNavy());
+    tray.position.z = -0.35;
+    g8.add(tray);
+    g8.userData.pracBoxes = [];
+    const toolGeos = [
+      new THREE.OctahedronGeometry(0.42, 0),        // Incident
+      new THREE.TorusGeometry(0.32, 0.11, 12, 24), // Problem
+      new THREE.CylinderGeometry(0.38, 0.38, 0.35, 6), // Change
+      new THREE.SphereGeometry(0.38, 20, 20),      // Service Desk
+      new THREE.BoxGeometry(0.65, 0.45, 0.35),     // Request
+      new THREE.ConeGeometry(0.38, 0.65, 16)       // Monitoring
+    ];
+    for (let i = 0; i < 6; i++) {
+      const col = i % 2;
+      const row = Math.floor(i / 2);
+      const item = new THREE.Mesh(toolGeos[i], i === 0 ? matTeal() : matWhite());
+      item.position.set((col - 0.5) * 1.15, (1 - row) * 1.15, 0.1);
+      g8.add(item);
+      g8.userData.pracBoxes.push(item);
+    }
+    slideGroups[7] = g8;
+
+    // --- SLIDE 09: مکعب مکانیکی بازشونده Incident vs Problem ---
+    const g9 = new THREE.Group();
+    g9.position.set(leftPosX, 0.1, 0);
+    const coreDefect = new THREE.Mesh(new THREE.OctahedronGeometry(0.75, 0), matOrange());
+    g9.add(coreDefect);
+    g9.userData.core = coreDefect;
+
+    const shellParts = [];
+    const offsets = [[1,1,1],[-1,1,1],[1,-1,1],[-1,-1,1],[1,1,-1],[-1,1,-1],[1,-1,-1],[-1,-1,-1]];
+    offsets.forEach((off, idx) => {
+      const part = new THREE.Mesh(new THREE.BoxGeometry(0.85, 0.85, 0.85), idx === 0 ? matTeal() : matNavy());
+      part.userData.basePos = new THREE.Vector3(off[0] * 0.52, off[1] * 0.52, off[2] * 0.52);
+      part.position.copy(part.userData.basePos);
+      g9.add(part);
+      shellParts.push(part);
+    });
+    g9.userData.shells = shellParts;
+    slideGroups[8] = g9;
+
+    // --- SLIDE 10: چهار ستون معماری Four Dimensions ---
+    const g10 = new THREE.Group();
+    g10.position.set(-4.4, 0.1, 0);
+    const pillarOffsets = [[-1, -1], [1, -1], [-1, 1], [1, 1]];
+    g10.userData.pillars = [];
+    pillarOffsets.forEach((po, idx) => {
+      const pillar = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 2.3, 24), idx % 2 === 0 ? matNavy() : matTeal());
+      pillar.userData.closedPos = new THREE.Vector3(po[0] * 0.75, 0, po[1] * 0.75);
+      pillar.userData.openPos = new THREE.Vector3(po[0] * 1.45, 0, po[1] * 1.45);
+      pillar.position.copy(pillar.userData.closedPos);
+      g10.add(pillar);
+      g10.userData.pillars.push(pillar);
+    });
+    const capTop = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.25, 2.35), matWhite());
+    capTop.position.y = 1.3;
+    const capBottom = new THREE.Mesh(new THREE.BoxGeometry(2.35, 0.2, 2.35), matNavy());
+    capBottom.position.y = -1.25;
+    g10.add(capTop, capBottom);
+    slideGroups[9] = g10;
+
+    // --- SLIDE 11: برج ساعت دانشگاه متصل به سرور انتخاب واحد ---
+    const g11 = new THREE.Group();
+    g11.position.set(-4.45, 0.0, 0);
+    const uniBuilding = new THREE.Mesh(new THREE.BoxGeometry(1.3, 1.5, 1.0), matWhite());
+    uniBuilding.position.set(-0.95, -0.35, 0);
+    const clockTower = new THREE.Mesh(new THREE.BoxGeometry(0.65, 1.1, 0.65), matNavy());
+    clockTower.position.set(-0.95, 0.95, 0);
+    const clockFace = new THREE.Mesh(new THREE.CylinderGeometry(0.24, 0.24, 0.08, 24), matTeal());
+    clockFace.rotation.x = Math.PI / 2;
+    clockFace.position.set(-0.95, 1.05, 0.34);
+
+    const fiberLink = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 1.6, 16), matTeal());
+    fiberLink.rotation.z = Math.PI / 2;
+    fiberLink.position.set(0.15, -0.35, 0);
+
+    const regServer = new THREE.Mesh(new THREE.BoxGeometry(0.95, 1.95, 0.95), matOrange());
+    regServer.position.set(1.2, -0.15, 0);
+    g11.add(uniBuilding, clockTower, clockFace, fiberLink, regServer);
+    g11.userData.regServer = regServer;
+    slideGroups[10] = g11;
+
+    // --- SLIDE 12: نمودار ستونی سه‌بعدی KPIs ---
+    const g12 = new THREE.Group();
+    g12.position.set(-4.8, -0.45, 0);
+    const pedestal = new THREE.Mesh(new THREE.BoxGeometry(3.4, 0.18, 1.2), matNavy());
+    pedestal.position.y = -0.85;
+    g12.add(pedestal);
+    const heights = [1.4, 1.9, 2.6, 2.1, 2.85];
+    heights.forEach((h, i) => {
+      const bar = new THREE.Mesh(new THREE.BoxGeometry(0.4, h, 0.4), i % 2 === 0 ? matTeal() : matWhite());
+      bar.position.set((i - 2) * 0.65, h / 2 - 0.76, 0);
+      g12.add(bar);
+    });
+    slideGroups[11] = g12;
+
+    // --- SLIDE 13: ابر مرکزی دیجیتال با ۴ نماد سازمانی (بانک، دانشگاه، بیمارستان، برج شرکتی) ---
+    const g13 = new THREE.Group();
+    g13.position.set(leftPosX, 0.1, 0);
+    const cloudCore = new THREE.Mesh(new THREE.IcosahedronGeometry(0.95, 1), matTeal());
+    g13.add(cloudCore);
+    // 1. بانک (بالا)
+    const s13Bank = new THREE.Mesh(new THREE.ConeGeometry(0.55, 0.65, 4), matNavy());
+    s13Bank.position.set(0, 2.1, 0);
+    // 2. دانشگاه (پایین)
+    const s13Uni = new THREE.Mesh(new THREE.BoxGeometry(0.75, 0.25, 0.75), matNavy());
+    s13Uni.position.set(0, -2.1, 0);
+    // 3. بیمارستان - صلیب پزشکی (راست)
+    const hospGrp = new THREE.Group();
+    hospGrp.position.set(2.15, 0, 0);
+    hospGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.24, 0.24), matOrange()));
+    hospGrp.add(new THREE.Mesh(new THREE.BoxGeometry(0.24, 0.7, 0.24), matOrange()));
+    // 4. برج شرکتی (چپ)
+    const s13Tower = new THREE.Mesh(new THREE.BoxGeometry(0.5, 0.95, 0.5), matWhite());
+    s13Tower.position.set(-2.15, 0, 0);
+    g13.add(s13Bank, s13Uni, hospGrp, s13Tower);
+    slideGroups[12] = g13;
+
+    // --- SLIDE 14: هسته ساده با زوائد بوروکراسی قابل حذف ---
+    const g14 = new THREE.Group();
+    g14.position.set(leftPosX, 0.1, 0);
+    const core14 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 1.4, 1.4), matTeal());
+    g14.add(core14);
+    g14.userData.clutter = [];
+    for (let i = 0; i < 14; i++) {
+      const cl = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.42, 0.42), i % 2 === 0 ? matOrange() : matNavy());
+      const phi = Math.acos(-1 + (2 * i) / 14);
+      const theta = Math.sqrt(14 * Math.PI) * phi;
+      cl.position.setFromSphericalCoords(1.75, phi, theta);
+      g14.add(cl);
+      g14.userData.clutter.push(cl);
+    }
+    slideGroups[13] = g14;
+
+    // --- SLIDE 15: شبکه هوشمند پیش‌بینی AIOps ---
+    const g15 = new THREE.Group();
+    g15.position.set(leftPosX, 0.1, 0);
+    const waveRing1 = new THREE.Mesh(new THREE.TorusGeometry(1.85, 0.06, 16, 64), matTeal());
+    const waveRing2 = new THREE.Mesh(new THREE.TorusGeometry(1.3, 0.08, 16, 64), matNavy());
+    waveRing2.rotation.x = Math.PI / 3;
+    const aiCore = new THREE.Mesh(new THREE.SphereGeometry(0.55, 32, 32), matTeal());
+    g15.add(waveRing1, waveRing2, aiCore);
+    slideGroups[14] = g15;
+
+    // --- SLIDE 16: همگرایی نهایی (From Technology to Value) ---
+    const g16 = new THREE.Group();
+    g16.position.set(-4.4, 0.1, 0);
+    const finalCore = new THREE.Mesh(new THREE.IcosahedronGeometry(1.35, 1), matTeal());
+    const finalHalo = new THREE.Mesh(new THREE.TorusGeometry(2.2, 0.09, 24, 80), matNavy());
+    finalHalo.rotation.x = Math.PI / 2.5;
+    g16.add(finalCore, finalHalo);
+    slideGroups[15] = g16;
+
+    // --- SLIDE 17: منابع علمی (کتب و مجلدات دانش ITIL) ---
+    const g17 = new THREE.Group();
+    g17.position.set(-4.5, 0.05, 0);
+    const bookColors = [matNavy(), matTeal(), matWhite(), matNavy(), matTeal()];
+    for (let b = 0; b < 5; b++) {
+      const book = new THREE.Mesh(new THREE.BoxGeometry(2.1 - b * 0.06, 0.28, 1.5 - b * 0.04), bookColors[b]);
+      book.position.set((b % 2 === 0 ? 0.08 : -0.08), (b - 2) * 0.36, 0);
+      book.rotation.y = (b - 2) * 0.12;
+      g17.add(book);
+    }
+    slideGroups[16] = g17;
+
+    slideGroups.forEach((grp) => {
+      grp.visible = false;
+      rootGroup.add(grp);
+    });
+  }
+
+  function update3DSceneForSlide(idx) {
+    state3D.slide = idx;
+    if (!webglAvailable) return;
+    slideGroups.forEach((grp, i) => {
+      grp.visible = (i === idx);
+      if (i === idx) {
+        grp.scale.set(0.85, 0.85, 0.85);
+      }
+    });
+  }
+
+  // واکنش ملایم به حرکت موس
+  window.addEventListener('mousemove', (e) => {
+    state3D.mouseX = (e.clientX / window.innerWidth - 0.5) * 2;
+    state3D.mouseY = (e.clientY / window.innerHeight - 0.5) * 2;
+  });
+
+  // حلقه انیمیشن نرم 60fps
+  const clock = new THREE.Clock();
+  function animate3D() {
+    requestAnimationFrame(animate3D);
+    if (!webglAvailable || !renderer) return;
+
+    const t = clock.getElapsedTime();
+    const activeGrp = slideGroups[state3D.slide];
+
+    if (activeGrp) {
+      // ورود نرم مقیاس
+      activeGrp.scale.lerp(new THREE.Vector3(1, 1, 1), 0.08);
+
+      // چرخش آرام و واکنش به موس
+      const targetRotY = state3D.mouseX * 0.28 + t * 0.18;
+      const targetRotX = state3D.mouseY * 0.18 + Math.sin(t * 0.6) * 0.06;
+      activeGrp.rotation.y += (targetRotY - activeGrp.rotation.y) * 0.05;
+      activeGrp.rotation.x += (targetRotX - activeGrp.rotation.x) * 0.05;
+
+      // انیمیشن‌های اختصاصی هر اسلاید
+      if (state3D.slide === 1 && activeGrp.userData.beacons) {
+        const hex = state3D.s2Disrupted ? 0xF0A45D : 0x31C6B4;
+        activeGrp.userData.beacons.forEach((b) => b.material.color.setHex(hex));
+        if (activeGrp.userData.links) {
+          activeGrp.userData.links.forEach((l) => l.material.color.setHex(hex));
+        }
+      }
+
+      if (state3D.slide === 4 && activeGrp.userData.displayPanel) {
+        activeGrp.userData.displayPanel.material.color.setHex(state3D.s5Order ? 0x31C6B4 : 0xF0A45D);
+        activeGrp.userData.statusRing.material.color.setHex(state3D.s5Order ? 0x31C6B4 : 0xF0A45D);
+        activeGrp.userData.statusRing.rotation.z = t * (state3D.s5Order ? 0.8 : 4.5);
+      }
+
+      if (state3D.slide === 5 && activeGrp.userData.svsNodes) {
+        activeGrp.userData.svsNodes.forEach((orb, idx) => {
+          const isSel = idx === state3D.svsActiveIndex;
+          orb.material.color.setHex(isSel ? 0x31C6B4 : 0x17243B);
+          const s = isSel ? 1.45 : 1.0;
+          orb.scale.lerp(new THREE.Vector3(s, s, s), 0.1);
+        });
+      }
+
+      if (state3D.slide === 6 && activeGrp.userData.pNodes) {
+        activeGrp.userData.pNodes.forEach((node, idx) => {
+          const isSel = idx === state3D.principleIndex;
+          node.material.color.setHex(isSel ? 0x31C6B4 : 0x17243B);
+          const s = isSel ? 1.55 : 0.95;
+          node.scale.lerp(new THREE.Vector3(s, s, s), 0.1);
+        });
+        if (activeGrp.userData.needle) {
+          const targetAngle = (state3D.principleIndex / 7) * Math.PI * 2;
+          activeGrp.userData.needle.rotation.z += (targetAngle - activeGrp.userData.needle.rotation.z) * 0.1;
+        }
+      }
+
+      if (state3D.slide === 7 && activeGrp.userData.pracBoxes) {
+        activeGrp.userData.pracBoxes.forEach((box, idx) => {
+          const isSel = idx === state3D.practiceIndex;
+          box.material.color.setHex(isSel ? 0x31C6B4 : 0xFFFFFF);
+          box.position.z += ((isSel ? 0.65 : 0.1) - box.position.z) * 0.1;
+        });
+      }
+
+      if (state3D.slide === 8 && activeGrp.userData.shells) {
+        const isProblem = state3D.s9Mode === 'problem';
+        const factor = isProblem ? 1.85 : 1.0;
+        activeGrp.userData.core.material.color.setHex(isProblem ? 0x31C6B4 : 0xF0A45D);
+        activeGrp.userData.shells.forEach((part) => {
+          const target = part.userData.basePos.clone().multiplyScalar(factor);
+          part.position.lerp(target, 0.09);
+        });
+      }
+
+      if (state3D.slide === 9 && activeGrp.userData.pillars) {
+        activeGrp.userData.pillars.forEach((p) => {
+          const target = state3D.s10Assembled ? p.userData.closedPos : p.userData.openPos;
+          p.position.lerp(target, 0.09);
+        });
+      }
+
+      if (state3D.slide === 10 && activeGrp.userData.regServer) {
+        const colors = [0xF0A45D, 0xF0A45D, 0x17243B, 0x31C6B4, 0x31C6B4, 0x31C6B4];
+        activeGrp.userData.regServer.material.color.setHex(colors[state3D.timelineStep] || 0x31C6B4);
+      }
+
+      if (state3D.slide === 13 && activeGrp.userData.clutter) {
+        activeGrp.userData.clutter.forEach((cl) => {
+          const targetScale = state3D.s14Simplified ? 0.001 : 1.0;
+          cl.scale.lerp(new THREE.Vector3(targetScale, targetScale, targetScale), 0.1);
+        });
+      }
+    }
+
+    renderer.render(scene, camera);
+  }
+
+  window.onload = function () {
+    initThreeJS();
+    animate3D();
+    updateHUD();
+  };
+</script>
+</body>
+</html>
