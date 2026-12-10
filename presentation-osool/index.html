@@ -1,8 +1,12 @@
+
 <!DOCTYPE html>
 <html lang="fa" dir="rtl">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <title>ITIL — Interactive 3D Keynote Presentation</title>
 
   <!-- فونت انگلیسی Inter -->
@@ -90,18 +94,22 @@
     html, body {
       margin: 0;
       padding: 0;
-      width: 100vw;
-      height: 100vh;
+      width: 100%;
+      height: 100%;
+      min-height: 100dvh;
       overflow: hidden;
       background-color: #111317;
       font-family: 'Estedad', 'Inter', sans-serif;
       color: var(--text-charcoal);
+      touch-action: manipulation;
     }
 
-    /* کانتینر مرکزی برای حفظ دقیق نسبت 16:9 در هر نمایشگر و پروژکتور */
+    /* کانتینر مرکزی برای حفظ دقیق نسبت 16:9 در هر نمایشگر، موبایل و پروژکتور */
     #viewport-wrapper {
+      position: fixed;
+      inset: 0;
       width: 100vw;
-      height: 100vh;
+      height: 100dvh;
       display: flex;
       align-items: center;
       justify-content: center;
@@ -112,18 +120,22 @@
     #presentation-stage {
       width: 1600px;
       height: 900px;
+      flex-shrink: 0;
       background-color: var(--bg-ivory);
       position: relative;
       overflow: hidden;
       box-shadow: 0 30px 90px rgba(0, 0, 0, 0.45);
       border-radius: 12px;
       transform-origin: center center;
+      will-change: transform;
     }
 
     /* در حالت تمام‌صفحه گوشه‌ها صاف شوند */
     :fullscreen #presentation-stage,
-    :-webkit-full-screen #presentation-stage {
+    :-webkit-full-screen #presentation-stage,
+    body.mobile-landscape-fit #presentation-stage {
       border-radius: 0;
+      box-shadow: none;
     }
 
     /* بوم سه‌بعدی پس‌زمینه */
@@ -353,8 +365,8 @@
 
     /* باکس پیام غیرمزاحم (جایگزین alert) */
     #toast-box {
-      position: absolute;
-      top: 24px;
+      position: fixed;
+      top: 20px;
       left: 50%;
       transform: translateX(-50%) translateY(-20px);
       background: #17243B;
@@ -365,17 +377,264 @@
       font-weight: 500;
       opacity: 0;
       pointer-events: none;
-      z-index: 60;
+      z-index: 9999;
       transition: all 0.35s ease;
-      box-shadow: 0 10px 25px rgba(23, 36, 59, 0.2);
+      box-shadow: 0 10px 25px rgba(23, 36, 59, 0.3);
+      border: 1px solid rgba(49, 198, 180, 0.35);
     }
     #toast-box.show {
       opacity: 1;
       transform: translateX(-50%) translateY(0);
     }
+
+    /* =========================================================================
+       نمای ارائه‌دهنده مخصوص لپ‌تاپ (Presenter View - مخفی روی پرده و پروژکتور)
+       ========================================================================= */
+    body.presenter-mode {
+      background-color: #0E1116;
+      color: #F7F7F4;
+      overflow: hidden;
+    }
+
+    #presenter-shell {
+      display: none;
+      position: fixed;
+      inset: 0;
+      width: 100vw;
+      height: 100dvh;
+      background: #0E1116;
+      flex-direction: column;
+      z-index: 100;
+    }
+
+    body.presenter-mode #presenter-shell {
+      display: flex;
+    }
+
+    #presenter-topbar {
+      height: 56px;
+      background: #151A23;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      padding: 0 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-shrink: 0;
+    }
+
+    #presenter-body {
+      flex: 1;
+      display: grid;
+      grid-template-columns: 1.05fr 0.95fr;
+      gap: 18px;
+      padding: 18px 22px;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    /* ستون پیش‌نمایش زنده اسلاید روی لپ‌تاپ */
+    #presenter-stage-col {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      min-height: 0;
+    }
+
+    body.presenter-mode #viewport-wrapper {
+      position: relative;
+      inset: auto;
+      width: 100%;
+      flex: 1;
+      height: auto;
+      min-height: 0;
+      border-radius: 16px;
+      border: 1px solid rgba(49, 198, 180, 0.25);
+      background: #141820;
+      box-shadow: 0 14px 40px rgba(0, 0, 0, 0.4);
+    }
+
+    #presenter-nav-bar {
+      background: #151A23;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 14px;
+      padding: 12px 18px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 14px;
+      flex-shrink: 0;
+    }
+
+    /* ستون اسکریپت بخش‌به‌بخش اسلاید روی لپ‌تاپ */
+    #presenter-script-col {
+      background: #151A23;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-radius: 16px;
+      display: flex;
+      flex-direction: column;
+      min-height: 0;
+      overflow: hidden;
+    }
+
+    #presenter-script-header {
+      padding: 14px 20px;
+      border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: rgba(23, 36, 59, 0.45);
+      flex-shrink: 0;
+    }
+
+    #presenter-script-list {
+      flex: 1;
+      overflow-y: auto;
+      padding: 16px 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+      scroll-behavior: smooth;
+    }
+
+    #presenter-script-list::-webkit-scrollbar {
+      width: 6px;
+    }
+    #presenter-script-list::-webkit-scrollbar-thumb {
+      background: rgba(255, 255, 255, 0.16);
+      border-radius: 999px;
+    }
+
+    .script-segment-card {
+      background: rgba(255, 255, 255, 0.04);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+      border-right: 4px solid rgba(49, 198, 180, 0.35);
+      border-radius: 14px;
+      padding: 14px 18px;
+      cursor: pointer;
+      transition: all 0.25s ease;
+    }
+
+    .script-segment-card:hover {
+      background: rgba(255, 255, 255, 0.07);
+      border-color: rgba(49, 198, 180, 0.5);
+    }
+
+    .script-segment-card.active-segment {
+      background: rgba(49, 198, 180, 0.12);
+      border-color: #31C6B4;
+      border-right-width: 5px;
+      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.25);
+    }
+
+    .script-segment-text {
+      user-select: text;
+      line-height: 1.85;
+      color: #F3F4F6;
+    }
+
+    .presenter-btn {
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      color: #F7F7F4;
+      border-radius: 10px;
+      padding: 7px 14px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .presenter-btn:hover {
+      background: rgba(49, 198, 180, 0.2);
+      border-color: #31C6B4;
+    }
+
+    .presenter-btn-primary {
+      background: #31C6B4;
+      border-color: #31C6B4;
+      color: #101622;
+      font-weight: 700;
+    }
+
+    .presenter-btn-primary:hover {
+      background: #3ed5c2;
+    }
+
+    @media (max-width: 960px) {
+      #presenter-body {
+        grid-template-columns: 1fr;
+        grid-template-rows: 42% 58%;
+      }
+    }
   </style>
 </head>
 <body>
+
+<div id="toast-box"></div>
+
+<!-- پوسته اختصاصی نمای ارائه‌دهنده (فقط در پنجره لپ‌تاپ فعال می‌شود و روی پروژکتور وجود ندارد) -->
+<div id="presenter-shell">
+  <header id="presenter-topbar">
+    <div class="flex items-center gap-3">
+      <span class="w-2.5 h-2.5 rounded-full bg-teal pulse-dot"></span>
+      <span class="font-bold text-sm text-white">نمای ارائه‌دهنده (<span class="en-term text-teal">Laptop Script &amp; Mirror</span>)</span>
+      <span class="text-white/25">|</span>
+      <span id="pres-slide-badge" class="text-xs font-semibold px-2.5 py-1 rounded-full bg-white/10 text-teal">اسلاید ۰۱ از ۱۷</span>
+    </div>
+
+    <div class="flex items-center gap-2.5">
+      <div class="flex items-center gap-2 bg-black/30 px-3 py-1.5 rounded-lg border border-white/10">
+        <span class="text-xs text-white/60">زمان ارائه:</span>
+        <span id="pres-timer" class="font-en font-bold text-sm text-teal">00:00</span>
+        <button onclick="togglePresenterTimer()" id="pres-timer-btn" class="text-xs text-white/80 hover:text-teal px-1.5 cursor-pointer">توقف</button>
+        <button onclick="resetPresenterTimer()" class="text-xs text-white/50 hover:text-white px-1 cursor-pointer">ریست</button>
+      </div>
+
+      <button onclick="changeScriptFontSize(-2)" class="presenter-btn" title="کوچک کردن متن اسکریپت">A-</button>
+      <button onclick="changeScriptFontSize(2)" class="presenter-btn" title="بزرگ کردن متن اسکریپت">A+</button>
+      <button onclick="toggleOverview()" class="presenter-btn">نمای کلی</button>
+      <button onclick="openAudienceWindow()" class="presenter-btn presenter-btn-primary">باز کردن پنجره پروژکتور</button>
+    </div>
+  </header>
+
+  <div id="presenter-body">
+    <!-- ستون سمت راست: پیش‌نمایش زنده و تعاملی همان اسلاید + ناوبری -->
+    <div id="presenter-stage-col">
+      <!-- #viewport-wrapper در حالت presenter به صورت خودکار اینجا قرار می‌گیرد -->
+      <div id="presenter-viewport-slot" class="flex-1 flex min-h-0"></div>
+
+      <div id="presenter-nav-bar">
+        <div class="flex items-center gap-2">
+          <button onclick="handleStepBackward()" class="presenter-btn">→ قبلی</button>
+          <button onclick="handleStepForward()" class="presenter-btn presenter-btn-primary">بعدی ←</button>
+        </div>
+
+        <div class="text-left flex-1 truncate">
+          <span class="text-xs text-white/50 block">اسلاید بعدی:</span>
+          <span id="pres-next-title" class="text-xs font-bold text-white/90 truncate block">۰۲ — یه روز بدون IT؛ چه اتفاقی می‌افته؟</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- ستون سمت چپ: اسکریپت بخش‌به‌بخش اسلاید فعلی -->
+    <aside id="presenter-script-col">
+      <div id="presenter-script-header">
+        <div>
+          <span class="text-xs text-teal font-bold block">اسکریپت گفتاری اسلاید (مخفی از پروژکتور)</span>
+          <h2 id="pres-current-heading" class="text-base font-extrabold text-white mt-0.5">ITIL — از فناوری تا خلق ارزش</h2>
+        </div>
+        <span id="pres-parts-count" class="text-xs px-2.5 py-1 rounded-full bg-teal/15 text-teal font-bold">۳ بخش</span>
+      </div>
+
+      <div id="presenter-script-list">
+        <!-- کارت‌های اسکریپت هر بخش اسلاید اینجا رندر می‌شوند -->
+      </div>
+    </aside>
+  </div>
+</div>
 
 <div id="viewport-wrapper">
   <div id="presentation-stage">
@@ -1483,7 +1742,7 @@
     <!-- نوار وضعیت پایین صفحه (بدون دکمه‌های نمای کلی، تمام‌صفحه و فلش‌ها) -->
     <footer id="hud-controls">
       <div class="flex items-center gap-4">
-        <span id="hud-slide-num" class="font-en font-extrabold text-navy text-base tracking-wider">01 / 17</span>
+        <span id="hud-slide-num" class="font-en font-extrabold text-navy text-base tracking-wider cursor-pointer" title="برای باز کردن نمای ارائه‌دهنده لپ‌تاپ دابل‌کلیک کنید یا کلید P را بزنید">01 / 17</span>
         <span class="text-charcoal/25">|</span>
         <span id="hud-section-title" class="text-sm font-bold text-charcoal/70">آغاز ارائه</span>
       </div>
@@ -1512,24 +1771,173 @@
 <script>
   /**
    * ============================================================================
-   * 1. مدیریت مقیاس‌بندی 16:9 واکنش‌گرا برای لپ‌تاپ و پروژکتور بدون اسکرول
+   * 0. تشخیص حالت ارائه‌دهنده (Presenter Mode) و ارتباط هم‌زمان با پروژکتور
+   * ============================================================================
+   */
+  const urlParams = new URLSearchParams(window.location.search);
+  const isPresenterMode = urlParams.get('mode') === 'presenter';
+  const SYNC_CHANNEL_NAME = 'itil_keynote_live_sync_v1';
+  const SYNC_STORAGE_KEY = 'itil_keynote_state_v1';
+  let syncChannel = null;
+  let isApplyingRemoteSync = false;
+
+  try {
+    if ('BroadcastChannel' in window) {
+      syncChannel = new BroadcastChannel(SYNC_CHANNEL_NAME);
+    }
+  } catch (e) {}
+
+  if (isPresenterMode) {
+    document.body.classList.add('presenter-mode');
+    const slot = document.getElementById('presenter-viewport-slot');
+    const wrapper = document.getElementById('viewport-wrapper');
+    if (slot && wrapper) {
+      slot.appendChild(wrapper);
+    }
+  }
+
+  function showToast(msg, duration = 3000) {
+    const box = document.getElementById('toast-box');
+    if (!box) return;
+    box.textContent = msg;
+    box.classList.add('show');
+    clearTimeout(box._timer);
+    box._timer = setTimeout(() => box.classList.remove('show'), duration);
+  }
+
+  function openPresenterWindow() {
+    if (isPresenterMode) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set('mode', 'presenter');
+    const w = Math.min(1360, window.screen.availWidth || 1280);
+    const h = Math.min(820, window.screen.availHeight || 760);
+    const win = window.open(url.toString(), 'ITIL_Presenter_Laptop', `width=${w},height=${h},menubar=no,toolbar=no,location=no,status=no`);
+    if (win) {
+      showToast('نمای اسکریپت لپ‌تاپ باز شد — این پنجره را روی پرده پروژکتور بگذارید.', 3800);
+      setTimeout(broadcastPresentationState, 400);
+    } else {
+      showToast('پاپ‌آپ مسدود شد؛ تب جدید را باز کنید یا اجازه Popup بدهید.', 4000);
+    }
+  }
+
+  function openAudienceWindow() {
+    const url = new URL(window.location.href);
+    url.searchParams.delete('mode');
+    const win = window.open(url.toString(), 'ITIL_Projector_Audience');
+    if (win) {
+      showToast('پنجره تمیز پروژکتور باز شد — آن را به صفحه پروژکتور منتقل کنید.', 3800);
+      setTimeout(broadcastPresentationState, 400);
+    }
+  }
+
+  /**
+   * ============================================================================
+   * 1. مقیاس‌بندی هوشمند 16:9 برای موبایل (عمودی/افقی)، لپ‌تاپ و پروژکتور + فول‌اسکرین چرخش گوشی
    * ============================================================================
    */
   const stageEl = document.getElementById('presentation-stage');
+  const wrapperEl = document.getElementById('viewport-wrapper');
+
+  function isTouchOrMobileDevice() {
+    return (
+      ('ontouchstart' in window) ||
+      (navigator.maxTouchPoints > 0) ||
+      /Android|webOS|iPhone|iPad|iPod|BlackBerry|IEMobile|Opera Mini/i.test(navigator.userAgent)
+    );
+  }
+
+  function getFullscreenElement() {
+    return document.fullscreenElement || document.webkitFullscreenElement || document.msFullscreenElement || null;
+  }
+
+  function requestFullscreenSafe() {
+    const target = document.documentElement;
+    if (getFullscreenElement()) return;
+    if (target.requestFullscreen) {
+      target.requestFullscreen({ navigationUI: 'hide' }).catch(() => {});
+    } else if (target.webkitRequestFullscreen) {
+      target.webkitRequestFullscreen();
+    } else if (target.msRequestFullscreen) {
+      target.msRequestFullscreen();
+    }
+  }
+
+  function exitFullscreenSafe() {
+    if (!getFullscreenElement()) return;
+    if (document.exitFullscreen) {
+      document.exitFullscreen().catch(() => {});
+    } else if (document.webkitExitFullscreen) {
+      document.webkitExitFullscreen();
+    } else if (document.msExitFullscreen) {
+      document.msExitFullscreen();
+    }
+  }
+
   function fitPresentationStage() {
     const targetW = 1600;
     const targetH = 900;
-    const winW = window.innerWidth;
-    const winH = window.innerHeight;
+
+    let winW, winH;
+    if (isPresenterMode && wrapperEl) {
+      const rect = wrapperEl.getBoundingClientRect();
+      winW = rect.width || window.innerWidth * 0.5;
+      winH = rect.height || window.innerHeight * 0.7;
+    } else {
+      const vv = window.visualViewport;
+      winW = vv ? vv.width : (document.documentElement.clientWidth || window.innerWidth);
+      winH = vv ? vv.height : (document.documentElement.clientHeight || window.innerHeight);
+    }
+
     const scale = Math.min(winW / targetW, winH / targetH);
     stageEl.style.transform = `scale(${scale})`;
+
+    // تشخیص حالت افقی روی گوشی برای پر کردن کامل صفحه
+    if (!isPresenterMode && isTouchOrMobileDevice()) {
+      const isLandscape = winW > winH;
+      document.body.classList.toggle('mobile-landscape-fit', isLandscape);
+    }
   }
-  window.addEventListener('resize', fitPresentationStage);
+
+  let lastOrientationWasLandscape = window.innerWidth > window.innerHeight;
+  function handleViewportOrOrientationChange() {
+    fitPresentationStage();
+    setTimeout(fitPresentationStage, 120);
+    setTimeout(fitPresentationStage, 350);
+
+    if (!isPresenterMode && isTouchOrMobileDevice()) {
+      const isLandscape = window.innerWidth > window.innerHeight;
+      if (isLandscape && !lastOrientationWasLandscape) {
+        requestFullscreenSafe();
+      } else if (!isLandscape && lastOrientationWasLandscape) {
+        exitFullscreenSafe();
+      }
+      lastOrientationWasLandscape = isLandscape;
+    }
+  }
+
+  window.addEventListener('resize', handleViewportOrOrientationChange);
+  window.addEventListener('orientationchange', handleViewportOrOrientationChange);
+  if (window.visualViewport) {
+    window.visualViewport.addEventListener('resize', fitPresentationStage);
+  }
+  if (screen.orientation && screen.orientation.addEventListener) {
+    screen.orientation.addEventListener('change', handleViewportOrOrientationChange);
+  }
+
+  // در موبایل اگر گوشی در حالت افقی است و مرورگر برای فول‌اسکرین نیاز به لمس کاربر داشت، با اولین لمس فول‌اسکرین شود
+  document.addEventListener('touchend', (e) => {
+    if (!isPresenterMode && isTouchOrMobileDevice()) {
+      if (window.innerWidth > window.innerHeight && !getFullscreenElement()) {
+        requestFullscreenSafe();
+      }
+    }
+  }, { passive: true });
+
   fitPresentationStage();
 
   /**
    * ============================================================================
-   * 2. وضعیت ارائه و ناوبری هوشمند RTL (چپ = بعدی، راست = قبلی + گام‌های داخلی)
+   * 2. وضعیت ارائه، اسکریپت بخش‌به‌بخش لپ‌تاپ و ناوبری هوشمند RTL
    * ============================================================================
    */
   const slides = Array.from(document.querySelectorAll('.slide'));
@@ -1537,7 +1945,7 @@
   let currentSlide = 0;
   let isOverviewOpen = false;
 
-  // وضعیت گام‌های داخلی اسلایدهای چندمرحله‌ای (6، 7، 8، 11)
+  // وضعیت گام‌های داخلی اسلایدهای چندمرحله‌ای
   let currentSVS = 0;        // اسلاید 6 (index 5): 0..4
   let currentPrinciple = 0;  // اسلاید 7 (index 6): 0..6
   let currentPractice = 0;   // اسلاید 8 (index 7): 0..5
@@ -1563,6 +1971,314 @@
     { num: '17', title: 'منابع و مراجع علمی ارائه', sub: 'منابع و مراجع' }
   ];
 
+  // اسکریپت کامل، بخش‌به‌بخش و هماهنگ با تمام اجزای ۱۷ اسلاید (فقط روی لپ‌تاپ نمایش داده می‌شود)
+  const presenterScripts = [
+    // Slide 01
+    [
+      {
+        part: 'بخش ۱ • عنوان اصلی (ITIL — از فناوری تا خلق ارزش)',
+        text: 'سلام به همگی. امروز می‌خوایم درباره موضوعی صحبت کنیم که پشت پرده‌ی تمام خدمات دیجیتالی قرار داره که هر روز ازشون استفاده می‌کنیم: چارچوب ITIL؛ و اینکه چطور می‌تونیم نگاهمون رو از صرفاً «داشتن فناوری» به «خلق ارزش واقعی» تغییر بدیم.'
+      },
+      {
+        part: 'بخش ۲ • باکس نقل‌قول کلیدی و ساعت شنی ضدگرانش',
+        text: 'همون‌طور که روی صفحه می‌بینید، وقتی فناوری از کار می‌افته، فقط یه سرور یا یه نرم‌افزار خراب نمی‌شه؛ ممکنه کل یه کسب‌وکار و زندگی روزمره هزاران نفر متوقف بشه. این ساعت شنی ضدگرانش هم نماد همینه: جریان ارزشمند زمان و خدمات که مدیریت درست، اون رو متعادل و پایدار نگه می‌داره.'
+      }
+    ],
+    // Slide 02
+    [
+      {
+        part: 'بخش ۱ • طرح سناریوی یه روز بدون IT',
+        text: 'بیاید برای چند لحظه تصور کنیم همین الان، فقط برای یک روز، تمام خدمات فناوری اطلاعات از کار بیفتن. چه اتفاقی می‌افته؟'
+      },
+      {
+        part: 'بخش ۲ • کارت ۱ و ۲ (خدمات بانکی + فروشگاه و پرداخت)',
+        text: 'اولین جا بانک‌ها و پرداخت‌ها قفل می‌شن؛ نه کارت‌خوانی کار می‌کنه، نه انتقال وجهی انجام می‌شه، و فروشگاه‌ها عملاً نمی‌تونن هیچ فروشی ثبت کنن.'
+      },
+      {
+        part: 'بخش ۳ • کارت ۳ و ۴ (سامانه دانشگاهی + محیط کار سازمانی)',
+        text: 'توی دانشگاه هیچ خدمت آموزشی یا انتخاب واحدی قابل ارائه نیست، و توی شرکت‌ها هم کارمندها به پرونده‌ها و اطلاعات کاریشون دسترسی ندارن.'
+      },
+      {
+        part: 'بخش ۴ • دکمه وصل شبکه و جمع‌بندی پایین اسلاید',
+        action: () => { if (s2Disrupted) toggleSlide2Disruption(); },
+        text: 'دقت کنید: مشکل فقط خراب شدن یه کامپیوتر نیست؛ اختلال در یه زنجیره از خدماته. حالا اگه شبکه خدمات رو دوباره برقرار کنیم، می‌بینیم که مدیریت درست این زنجیره چقدر حیاتی و تعیین‌کننده‌ست.'
+      }
+    ],
+    // Slide 03
+    [
+      {
+        part: 'بخش ۱ • ستون راست: نگاه سنتی (ابزارمحور)',
+        text: 'توی نگاه سنتی و قدیمی، تیم‌های فنی و مدیرها همه‌چیز رو در قالب ابزار می‌دیدن: می‌گفتن سرور می‌خوایم، نرم‌افزار جدید می‌خوایم، اینترنت پرسرعت می‌خوایم.'
+      },
+      {
+        part: 'بخش ۲ • ستون وسط: نگاه خدماتی (ارزش‌محور)',
+        text: 'اما واقعیت اینه که کاربر و کسب‌وکار ابزار نمی‌خوان؛ نتیجه می‌خوان! اونا می‌خوان کار بدون وقفه جلو بره، اطلاعات سریع و امن در دسترس باشه و بتونن به مشتری بهترین خدمت رو بدن.'
+      },
+      {
+        part: 'بخش ۳ • چنگ نوری سه‌بعدی و جمله طلایی پایین اسلاید',
+        text: 'همون‌طور که در چنگ نوری سمت چپ می‌بینید، وظیفه ما تبدیل سخت‌افزارها و سیم‌های خام به ارتعاش و یک نتیجه درخشانه. چون ارزش فناوری توی چیزی نیست که داریم؛ توی کاریه که باهاش انجام می‌دیم.'
+      }
+    ],
+    // Slide 04
+    [
+      {
+        part: 'بخش ۱ • تعریف رسمی و ساده ITIL',
+        text: 'حالا برسیم به سوال اصلی: ITIL دقیقاً چیه؟ ITIL مخفف Information Technology Infrastructure Library هست؛ یعنی یک مجموعه از راهنماها و بهترین تجربه‌های جهانی برای مدیریت خدمات فناوری اطلاعات تا خدمات دقیقاً متناسب با نیاز کاربر طراحی و بهتر بشن.'
+      },
+      {
+        part: 'بخش ۲ • چهار کارت ویژگی (چی هست و چی نیست)',
+        text: 'یه نکته خیلی مهم: ITIL یک چارچوب راهنما یا Framework هست؛ نرم‌افزار نیست که نصبش کنیم، زبان برنامه‌نویسی نیست، و یه دستورالعمل خشک و اجباری هم نیست. بلکه با ابعاد و نیاز هر سازمانی کاملاً سازگار می‌شه.'
+      },
+      {
+        part: 'بخش ۳ • جمع‌بندی پایین اسلاید',
+        text: 'به زبان ساده، ITIL کمک می‌کنه IT از یه سری کارهای پراکنده و جزیره‌ای، به یه سیستم منسجم و ارزش‌آفرین تبدیل بشه.'
+      }
+    ],
+    // Slide 05
+    [
+      {
+        part: 'بخش ۱ • حالت اول: بدون ITIL (آشفتگی عملیاتی)',
+        syncType: 's5', syncVal: 'chaos',
+        text: 'بیاید این تفاوت رو توی یک مثال ملموس مثل سامانه انتخاب واحد دانشگاه ببینیم. وقتی ITIL وجود نداره، درخواست‌ها و تماس‌ها همه‌جا پراکنده‌ان، معلوم نیست مسئول پیگیری کیه، مشکلات تکراری مدام برمی‌گردن و کاربرها هیچ جواب روشنی نمی‌گیرن.'
+      },
+      {
+        part: 'بخش ۲ • حالت دوم: با ITIL (چرخه ۶ مرحله‌ای منظم)',
+        syncType: 's5', syncVal: 'order',
+        text: 'حالا همین شرایط رو با ITIL ببینیم: هر اتفاقی اول ثبت می‌شه، اولویت‌بندی می‌شه، مسئول مشخص براش تعیین می‌شه، پیگیری و حل می‌شه، و از همه مهم‌تر، مرحله ششم: یادگیری و جلوگیری از تکرار!'
+      },
+      {
+        part: 'بخش ۳ • پیام کلیدی پایین اسلاید',
+        text: 'پس یادمون باشه: هدف فقط خاموش کردن آتیش و حل مقطعی مشکل نیست؛ هدف مدیریت درست و اصولی مشکله.'
+      }
+    ],
+    // Slide 06 (5 items in SVS)
+    [
+      {
+        part: 'جزء ۰۱ • Guiding Principles (اصول راهنما)',
+        syncType: 'svs', syncVal: 0,
+        text: 'در ITIL 4 همه‌چیز در قالب «سیستم ارزش خدمت» یا SVS کار می‌کنه. اولین جزء، اصول راهنماست که به ما می‌گه توی شرایط مختلف و حتی موقع ابهام، چطور تصمیم‌های درست بگیریم.'
+      },
+      {
+        part: 'جزء ۰۲ • Governance (راهبری)',
+        syncType: 'svs', syncVal: 1,
+        text: 'دومین جزء راهبری یا Governance هست؛ یعنی سازوکاری که مشخص می‌کنه سازمان چطور هدایت، ارزیابی و کنترل بشه تا مسیرش با اهداف کلان یکی بمونه.'
+      },
+      {
+        part: 'جزء ۰۳ • Service Value Chain (زنجیره ارزش خدمت)',
+        syncType: 'svs', syncVal: 2,
+        text: 'سومین جزء، قلب عملیاتی سیستمه: زنجیره ارزش خدمت؛ جایی که تقاضا وارد می‌شه و از طریق فعالیت‌های به‌هم‌پیوسته، خدمات خلق و به دست کاربر می‌رسن.'
+      },
+      {
+        part: 'جزء ۰۴ • Practices (رویه‌ها)',
+        syncType: 'svs', syncVal: 3,
+        text: 'چهارمین جزء رویه‌ها یا Practices هستن؛ یعنی مجموعه مهارت‌ها و منابع تخصصی برای انجام درست کارها در بخش‌های مختلف.'
+      },
+      {
+        part: 'جزء ۰۵ • Continual Improvement (بهبود مستمر) و هسته VALUE',
+        syncType: 'svs', syncVal: 4,
+        text: 'و پنجمین جزء، بهبود مستمره که مثل یک حلقه دور کل سیستم می‌چرخه تا هر روز بهتر از دیروز بشیم و تمام این اجزا در نهایت حول یک هسته مرکزی می‌چرخن: خلق ارزش یا VALUE.'
+      }
+    ],
+    // Slide 07 (7 Guiding Principles)
+    [
+      {
+        part: 'اصل ۰۱ • Focus on Value (تمرکز بر ارزش)',
+        syncType: 'principle', syncVal: 0,
+        text: 'ITIL 4 هفت اصل راهنما داره که مثل قطب‌نما عمل می‌کنن. اصل اول «تمرکز بر ارزشه»: هر کاری که توی سازمان انجام می‌دیم باید مستقیم یا غیرمستقیم برای کاربرها و ذی‌نفع‌ها یه ارزش واقعی بسازه.'
+      },
+      {
+        part: 'اصل ۰۲ • Start Where You Are (از وضعیت موجود شروع کنید)',
+        syncType: 'principle', syncVal: 1,
+        text: 'اصل دوم می‌گه «از وضعیت موجود شروع کنید»: لازم نیست همه‌چیز رو از صفر خراب کنیم؛ اول دارایی‌ها و فرایندهای فعلی رو می‌سنجیم و از نقاط قوتشون استفاده می‌کنیم.'
+      },
+      {
+        part: 'اصل ۰۳ • Progress Iteratively with Feedback (پیشرفت تدریجی)',
+        syncType: 'principle', syncVal: 2,
+        text: 'اصل سوم «پیشرفت تدریجی با بازخورده»: کارهای بزرگ رو به گام‌های کوچیک و قابل مدیریت تقسیم می‌کنیم و بعد از هر قدم، با بازخورد واقعی مسیر رو اصلاح می‌کنیم.'
+      },
+      {
+        part: 'اصل ۰۴ • Collaborate and Promote Visibility (همکاری و شفافیت)',
+        syncType: 'principle', syncVal: 3,
+        text: 'اصل چهارم «همکاری و شفافیته»: وقتی اطلاعات شفاف باشه و تیم‌ها با هم همکاری کنن، جزیره‌ای کار کردن و دوباره‌کاری‌ها از بین می‌ره.'
+      },
+      {
+        part: 'اصل ۰۵ • Think and Work Holistically (تفکر کل‌نگر)',
+        syncType: 'principle', syncVal: 4,
+        text: 'اصل پنجم «تفکر کل‌نگره»: هیچ خدمتی توی خلأ کار نمی‌کنه؛ آدم‌ها، فناوری، شرکا و فرایندها رو باید به عنوان یک کل یکپارچه ببینیم.'
+      },
+      {
+        part: 'اصل ۰۶ • Keep It Simple and Practical (ساده و کاربردی)',
+        syncType: 'principle', syncVal: 5,
+        text: 'اصل ششم «ساده و کاربردی نگه داشتنه»: هر مرحله یا فرمی که هیچ ارزشی اضافه نمی‌کنه رو حذف می‌کنیم و ساده‌ترین راه مؤثر رو انتخاب می‌کنیم.'
+      },
+      {
+        part: 'اصل ۰۷ • Optimize and Automate (بهینه‌سازی و خودکارسازی)',
+        syncType: 'principle', syncVal: 6,
+        text: 'و اصل هفتم «بهینه‌سازی و خودکارسازیه»: اول فرایندها رو بهینه و شفاف می‌کنیم، و بعد کارهای تکراری رو برای سرعت و دقت بالاتر خودکار می‌کنیم.'
+      }
+    ],
+    // Slide 08 (6 Core Practices)
+    [
+      {
+        part: 'رویه ۰۱ • Incident Management (مدیریت رخداد)',
+        syncType: 'practice', syncVal: 0,
+        text: 'توی جعبه ابزار ITIL، شش رویه بسیار پرکاربرد داریم. اولیش Incident Management هست؛ هدفش اینه که هر وقت سرویسی دچار اختلال شد، در سریع‌ترین زمان ممکن به حالت عادی برگرده.'
+      },
+      {
+        part: 'رویه ۰۲ • Problem Management (مدیریت مسئله)',
+        syncType: 'practice', syncVal: 1,
+        text: 'دومی Problem Management هست که به جای مسکّن موقت، می‌ره سراغ پیدا کردن علت ریشه‌ای مشکلات تا احتمال تکرارشون رو به حداقل برسونه.'
+      },
+      {
+        part: 'رویه ۰۳ • Change Enablement (توانمندسازی تغییر)',
+        syncType: 'practice', syncVal: 2,
+        text: 'سومی Change Enablement هست؛ یعنی مدیریت تغییرها و آپدیت‌ها با بررسی ریسک و کنترل حساب‌شده تا یه تغییر جدید باعث قطعی سرویس نشه.'
+      },
+      {
+        part: 'رویه ۰۴ • Service Desk (میز خدمت)',
+        syncType: 'practice', syncVal: 3,
+        text: 'چهارمی Service Desk هست که نقطه تماس واحد و اصلی کاربرها با تیم فناوری اطلاعاته تا کاربر بدونه دقیقاً با کی در ارتباطه.'
+      },
+      {
+        part: 'رویه ۰۵ • Service Request Management (مدیریت درخواست خدمت)',
+        syncType: 'practice', syncVal: 4,
+        text: 'پنجمی Service Request Management هست برای رسیدگی سریع و استاندارد به درخواست‌های روتین کاربرها؛ مثل ساخت ایمیل سازمانی یا دسترسی به یک سامانه.'
+      },
+      {
+        part: 'رویه ۰۶ • Monitoring & Event Management (پایش و رویدادها)',
+        syncType: 'practice', syncVal: 5,
+        text: 'و ششمی Monitoring & Event Management هست؛ یعنی زیر نظر گرفتن مداوم سرویس‌ها و شکار زودهنگام نشانه‌های اختلال قبل از بحرانی شدن اوضاع.'
+      }
+    ],
+    // Slide 09
+    [
+      {
+        part: 'بخش ۱ • حالت Incident (رخداد — رفع فوری و موقت)',
+        syncType: 's9', syncVal: 'incident',
+        text: 'یکی از مهم‌ترین تفکیک‌ها در ITIL اینه که Incident با Problem یکی نیست. در حالت Incident، سوال ما اینه: «الان چی خراب شده و چطور سریع راهش بندازیم؟» مثلاً اینترنت دفتر قطع می‌شه و ما سریع خط پشتیبان رو وصل می‌کنیم تا کار متوقف نمونه.'
+      },
+      {
+        part: 'بخش ۲ • حالت Problem (مسئله ریشه‌ای — اصلاح گره ریشه)',
+        syncType: 's9', syncVal: 'problem',
+        text: 'اما در حالت Problem، مثل رفتن به عمق ریشه‌های زیرزمینی این درخت، از سطح ماجرا پایین‌تر می‌ریم و می‌پرسیم: «چرا اصلاً خراب شده و چطور جلوی تکرارش رو بگیریم؟» مثلاً باگ فریم‌ور روتر رو پیدا و آپدیت می‌کنیم تا دیگه قطعی تکرار نشه.'
+      }
+    ],
+    // Slide 10
+    [
+      {
+        part: 'بخش ۱ • چهار بُعد اصلی مدیریت خدمات (ستون‌های سه‌بعدی)',
+        syncType: 's10', syncVal: true,
+        text: 'برای اینکه یک خدمت مثل سامانه انتخاب واحد دانشگاه بدون مشکل کار کنه، ITIL می‌گه باید چهار بُعد رو هم‌زمان و متعادل ببینیم: ۱. سازمان و افراد (آموزش و نقش‌ها)، ۲. اطلاعات و فناوری (سرور و دیتابیس)، ۳. شرکا و تأمین‌کنندگان، و ۴. جریان ارزش و فرایندها.'
+      },
+      {
+        part: 'بخش ۲ • بررسی عدم تعادل یا جداسازی ستون‌ها',
+        syncType: 's10', syncVal: false,
+        text: 'اگه حتی یکی از این چهار ستون ضعیف باشه یا از بقیه جدا بیفته — مثلاً بهترین سرور رو بخریم ولی فرایند ثبت‌نام پیچیده باشه یا شرکت پشتیبان در دسترس نباشه — کل کیفیت خدمت آسیب می‌بینه.'
+      }
+    ],
+    // Slide 11 (6 Timeline Steps)
+    [
+      {
+        part: 'گام ۰۱ • 08:01 AM — شناسایی افزایش بار (Monitoring)',
+        syncType: 'timeline', syncVal: 0,
+        text: 'بیاید همه این مفاهیم رو توی یک داستان واقعی ببینیم: ساعت ۸ صبح روز انتخاب واحده و هزاران دانشجو هم‌زمان وارد سامانه می‌شن. ساعت ۸:۰۱ سیستم پایش هوشمند، جهش ناگهانی بار سرورها رو قبل از تماس دانشجوها تشخیص می‌ده.'
+      },
+      {
+        part: 'گام ۰۲ • 08:03 AM — ثبت اختلال (Incident)',
+        syncType: 'timeline', syncVal: 1,
+        text: 'ساعت ۸:۰۳ این اختلال با یک کد مشخص در سامانه ثبت می‌شه تا تمام گزارش‌های دانشجوها به یک پرونده واحد وصل بشن و تیم فنی دچار سردرگمی نشه.'
+      },
+      {
+        part: 'گام ۰۳ • 08:05 AM — اولویت‌بندی (Prioritization)',
+        syncType: 'timeline', syncVal: 2,
+        text: 'ساعت ۸:۰۵ به خاطر حساسیت زمانی انتخاب واحد و درگیری هزاران دانشجو، سطح اولویت این رخداد «بحرانی یا Critical» تعیین می‌شه.'
+      },
+      {
+        part: 'گام ۰۴ • 08:12 AM — اقدام فنی و بازگشت سرویس (Response)',
+        syncType: 'timeline', syncVal: 3,
+        text: 'ساعت ۸:۱۲ تیم زیرساخت منابع پردازشی موقت رو افزایش می‌ده و ترافیک رو متعادل می‌کنه؛ سامانه انتخاب واحد دوباره بالا میاد و دانشجوها کارشون رو انجام می‌دن.'
+      },
+      {
+        part: 'گام ۰۵ • 11:30 AM — تحلیل علت اصلی (Problem Analysis)',
+        syncType: 'timeline', syncVal: 4,
+        text: 'اما داستان اینجا تموم نمی‌شه! ساعت ۱۱:۳۰ تیم فنی لاگ‌ها رو بررسی می‌کنه و می‌فهمه یک کوئری بهینه‌نشده در دیتابیس موقع ثبت هم‌زمان درس باعث قفل شدن سیستم شده.'
+      },
+      {
+        part: 'گام ۰۶ • NEXT TERM — اصلاح برای ترم آینده (Improvement)',
+        syncType: 'timeline', syncVal: 5,
+        text: 'در نهایت، کوئری دیتابیس بازنویسی می‌شه و تست بار انجام می‌گیره تا ترم آینده این اتفاق تکرار نشه. چون هدف فقط روشن شدن سامانه نیست؛ هدف پایداری تجربه دانشجوست.'
+      }
+    ],
+    // Slide 12
+    [
+      {
+        part: 'بخش ۱ • معرفی شاخص‌های کلیدی عملکرد (KPIs)',
+        text: 'از کجا بفهمیم پیاده‌سازی ITIL واقعاً موفق بوده؟ با شاخص‌های قابل اندازه‌گیری یا KPI. البته اعدادی که اینجا می‌بینید به عنوان نمونه آزمایشی (Demo) برای درک بهتر آورده شدن.'
+      },
+      {
+        part: 'بخش ۲ • شاخص‌های سرعت، پایداری و رضایت کاربر',
+        text: 'ما شاخص‌هایی مثل زمان پاسخ اولیه (Response Time)، میانگین زمان بازیابی سرویس (MTTR)، دسترس‌پذیری بالای ۹۹.۹ درصد، کاهش نرخ تکرار رخدادها، رضایت کاربران و حل مشکل در اولین تماس رو رصد می‌کنیم.'
+      },
+      {
+        part: 'بخش ۳ • جمله کلیدی پایین اسلاید',
+        text: 'همون‌طور که در مدیریت می‌گیم: اگه نتونیم بهبود رو اندازه بگیریم، نمی‌تونیم با اطمینان بگیم بهتر شدیم.'
+      }
+    ],
+    // Slide 13
+    [
+      {
+        part: 'بخش ۱ • گستردگی کاربرد ITIL در صنایع مختلف',
+        text: 'یه تصور رایج اما اشتباه اینه که ITIL فقط مخصوص شرکت‌های نرم‌افزاری و IT هست. در حالی که امروز بانک‌ها، دانشگاه‌ها، بیمارستان‌ها، شرکت‌های تجاری، سازمان‌های دولتی و سرویس‌های ابری همگی به ITIL متکی هستن.'
+      },
+      {
+        part: 'بخش ۲ • جمع‌بندی پایین اسلاید',
+        text: 'قانون ساده‌ست: هر جا یه خدمت دیجیتال وجود داره، مدیریت حرفه‌ای اون خدمت هم اهمیت حیاتی داره.'
+      }
+    ],
+    // Slide 14
+    [
+      {
+        part: 'بخش ۱ • پنج دام و اشتباه رایج در اجرای ITIL',
+        syncType: 's14', syncVal: false,
+        text: 'باید واقع‌بین باشیم: آیا ITIL همیشه و در هر حالتی بهترین راه‌حله؟ اگه بد اجرا بشه، نه! طراحی فرایندهای پیچیده، بوروکراسی سنگین، مستندسازی حجیم بدون فایده، اصرار به اجرای همه رویه‌ها از روز اول و فراموش کردن تجربه کاربر، بزرگ‌ترین دام‌های اجرایی هستن.'
+      },
+      {
+        part: 'بخش ۲ • ساده‌سازی و حذف زوائد بوروکراسی',
+        syncType: 's14', syncVal: true,
+        text: 'هنر واقعی اینه که زوائد بوروکراتیک رو حذف کنیم و چارچوب رو ساده و چابک نگه داریم. هدف، ITIL-محور شدن سازمان نیست؛ هدف، ارزش‌آفرینی بهتر برای مردمه.'
+      }
+    ],
+    // Slide 15
+    [
+      {
+        part: 'بخش ۱ • تغییر پارادایم: از واکنش به پیش‌بینی',
+        text: 'آینده مدیریت خدمات در حال تغییر بزرگیه. در مدل سنتی منتظر می‌موندیم خرابی اتفاق بیفته، گزارش بشه و بعد تعمیرش کنیم (Failure → Report → Fix). اما در مدل آینده، مسیر به سمت «پایش، پیش‌بینی و پیشگیری» حرکت می‌کنه.'
+      },
+      {
+        part: 'بخش ۲ • نقش هوش مصنوعی، اتوماسیون و AIOps',
+        text: 'هوش مصنوعی در دسته‌بندی تیکت‌ها، چت‌بات‌های هوشمند، اتوماسیون کارهای تکراری، تحلیل داده و پایش هوشمند AIOps به ما کمک می‌کنن قبل از اینکه کاربر متوجه اختلال بشه، جلوش رو بگیریم. هوش مصنوعی جایگزین مدیریت خدمات نمی‌شه؛ اون رو هوشمندتر می‌کنه.'
+      }
+    ],
+    // Slide 16
+    [
+      {
+        part: 'بخش ۱ • جمله طلایی جمع‌بندی کل ارائه',
+        text: 'اگه بخوایم تمام این ارائه رو فقط توی یک جمله به خاطر بسپاریم، این جمله عصاره کل ITIL هست: «فناوری خوب، فقط فناوری‌ای نیست که کار کنه؛ فناوری خوب، خدمتیه که بشه بهش اعتماد کرد و ازش ارزش گرفت.»'
+      },
+      {
+        part: 'بخش ۲ • شعار پایانی (From Technology to Value)',
+        text: 'از فناوری تا خلق ارزش — ممنون از توجه و همراهی شما.'
+      }
+    ],
+    // Slide 17
+    [
+      {
+        part: 'بخش ۱ • معرفی منابع و مراجع علمی ارائه',
+        text: 'در این اسلاید هم منابع رسمی و آکادمیک این ارائه رو مشاهده می‌کنید؛ از کتاب مرجع بنیادین ITIL 4 انتشارات AXELOS و راهنماهای تخصصی PeopleCert گرفته تا استاندارد بین‌المللی ISO/IEC 20000. خوشحال می‌شم اگه سوالی هست در خدمتتون باشم.'
+      }
+    ]
+  ];
+
   // ساخت گرید نمای کلی
   const overviewGrid = document.getElementById('overview-grid');
   slideMeta.forEach((meta, idx) => {
@@ -1583,6 +2299,189 @@
     overviewGrid.appendChild(item);
   });
 
+  // همگام‌سازی زنده وضعیت بین پنجره لپ‌تاپ و پنجره پروژکتور
+  function broadcastPresentationState() {
+    if (isApplyingRemoteSync) return;
+    const payload = {
+      type: 'ITIL_SYNC_STATE',
+      timestamp: Date.now(),
+      slide: currentSlide,
+      s2Disrupted,
+      s5Order: state3D.s5Order,
+      svs: currentSVS,
+      principle: currentPrinciple,
+      practice: currentPractice,
+      s9Mode: state3D.s9Mode,
+      s10Assembled: state3D.s10Assembled,
+      timeline: currentTimeline,
+      s14Simplified: state3D.s14Simplified
+    };
+    try {
+      if (syncChannel) syncChannel.postMessage(payload);
+    } catch (e) {}
+    try {
+      localStorage.setItem(SYNC_STORAGE_KEY, JSON.stringify(payload));
+    } catch (e) {}
+  }
+
+  function applyRemoteState(data) {
+    if (!data || data.type !== 'ITIL_SYNC_STATE') return;
+    isApplyingRemoteSync = true;
+    try {
+      if (typeof data.slide === 'number' && data.slide !== currentSlide) {
+        goToSlide(data.slide, true);
+      }
+      if (typeof data.s2Disrupted === 'boolean' && data.s2Disrupted !== s2Disrupted) {
+        toggleSlide2Disruption(true);
+      }
+      if (typeof data.s5Order === 'boolean' && data.s5Order !== state3D.s5Order) {
+        setSlide5Mode(data.s5Order ? 'order' : 'chaos', true);
+      }
+      if (typeof data.svs === 'number' && data.svs !== currentSVS) {
+        highlightSVS(data.svs, true);
+      }
+      if (typeof data.principle === 'number' && data.principle !== currentPrinciple) {
+        selectPrinciple(data.principle, true);
+      }
+      if (typeof data.practice === 'number' && data.practice !== currentPractice) {
+        selectPractice(data.practice, true);
+      }
+      if (typeof data.s9Mode === 'string' && data.s9Mode !== state3D.s9Mode) {
+        setSlide9Mode(data.s9Mode, true);
+      }
+      if (typeof data.s10Assembled === 'boolean' && data.s10Assembled !== state3D.s10Assembled) {
+        setSlide10Mode(data.s10Assembled, true);
+      }
+      if (typeof data.timeline === 'number' && data.timeline !== currentTimeline) {
+        selectTimelineStep(data.timeline, true);
+      }
+      if (typeof data.s14Simplified === 'boolean' && data.s14Simplified !== state3D.s14Simplified) {
+        setSlide14Mode(data.s14Simplified, true);
+      }
+      if (isPresenterMode) {
+        renderPresenterScriptPanel();
+      }
+    } finally {
+      isApplyingRemoteSync = false;
+    }
+  }
+
+  if (syncChannel) {
+    syncChannel.onmessage = (event) => applyRemoteState(event.data);
+  }
+  window.addEventListener('storage', (event) => {
+    if (event.key === SYNC_STORAGE_KEY && event.newValue) {
+      try {
+        applyRemoteState(JSON.parse(event.newValue));
+      } catch (e) {}
+    }
+  });
+
+  // رندر پنل اسکریپت بخش‌به‌بخش در نمای ارائه‌دهنده لپ‌تاپ
+  let scriptFontSize = 16;
+  function changeScriptFontSize(delta) {
+    scriptFontSize = Math.max(13, Math.min(26, scriptFontSize + delta));
+    document.querySelectorAll('.script-segment-text').forEach((el) => {
+      el.style.fontSize = scriptFontSize + 'px';
+    });
+  }
+
+  function isScriptSegmentActive(seg) {
+    if (!seg.syncType) return false;
+    if (seg.syncType === 's5') return (seg.syncVal === 'order') === state3D.s5Order;
+    if (seg.syncType === 'svs') return seg.syncVal === currentSVS;
+    if (seg.syncType === 'principle') return seg.syncVal === currentPrinciple;
+    if (seg.syncType === 'practice') return seg.syncVal === currentPractice;
+    if (seg.syncType === 's9') return seg.syncVal === state3D.s9Mode;
+    if (seg.syncType === 's10') return seg.syncVal === state3D.s10Assembled;
+    if (seg.syncType === 'timeline') return seg.syncVal === currentTimeline;
+    if (seg.syncType === 's14') return seg.syncVal === state3D.s14Simplified;
+    return false;
+  }
+
+  function renderPresenterScriptPanel() {
+    if (!isPresenterMode) return;
+    const meta = slideMeta[currentSlide];
+    const nextMeta = slideMeta[currentSlide + 1];
+    const segments = presenterScripts[currentSlide] || [];
+
+    const badge = document.getElementById('pres-slide-badge');
+    const heading = document.getElementById('pres-current-heading');
+    const countEl = document.getElementById('pres-parts-count');
+    const nextTitle = document.getElementById('pres-next-title');
+    const list = document.getElementById('presenter-script-list');
+
+    if (badge) badge.textContent = `اسلاید ${meta.num} از ${totalSlides}`;
+    if (heading) heading.textContent = meta.title;
+    if (countEl) countEl.textContent = `${segments.length} بخش`;
+    if (nextTitle) {
+      nextTitle.textContent = nextMeta ? `${nextMeta.num} — ${nextMeta.title}` : 'پایان ارائه (اسلاید آخر)';
+    }
+
+    if (!list) return;
+    list.innerHTML = '';
+
+    let activeCardEl = null;
+    segments.forEach((seg, idx) => {
+      const isActive = isScriptSegmentActive(seg) || (segments.every(s => !s.syncType) && idx === 0);
+      const card = document.createElement('div');
+      card.className = 'script-segment-card' + (isActive ? ' active-segment' : '');
+      card.innerHTML = `
+        <div class="flex items-center justify-between mb-1.5">
+          <span class="text-xs font-extrabold ${isActive ? 'text-teal' : 'text-white/65'}">${seg.part}</span>
+          ${seg.syncType ? '<span class="text-[11px] px-2 py-0.5 rounded bg-white/10 text-white/70">کلیک = همگام‌سازی اسلاید</span>' : ''}
+        </div>
+        <p class="script-segment-text font-medium" style="font-size: ${scriptFontSize}px">${seg.text}</p>
+      `;
+      card.onclick = () => {
+        if (seg.action) seg.action();
+        if (seg.syncType === 's5') setSlide5Mode(seg.syncVal);
+        if (seg.syncType === 'svs') highlightSVS(seg.syncVal);
+        if (seg.syncType === 'principle') selectPrinciple(seg.syncVal);
+        if (seg.syncType === 'practice') selectPractice(seg.syncVal);
+        if (seg.syncType === 's9') setSlide9Mode(seg.syncVal);
+        if (seg.syncType === 's10') setSlide10Mode(seg.syncVal);
+        if (seg.syncType === 'timeline') selectTimelineStep(seg.syncVal);
+        if (seg.syncType === 's14') setSlide14Mode(seg.syncVal);
+
+        document.querySelectorAll('.script-segment-card').forEach(c => c.classList.remove('active-segment'));
+        card.classList.add('active-segment');
+      };
+      list.appendChild(card);
+      if (isActive && !activeCardEl) activeCardEl = card;
+    });
+
+    if (activeCardEl) {
+      activeCardEl.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
+  }
+
+  // تایمر ارائه مخصوص لپ‌تاپ
+  let presSeconds = 0;
+  let presTimerRunning = true;
+  if (isPresenterMode) {
+    setInterval(() => {
+      if (!presTimerRunning) return;
+      presSeconds++;
+      const mins = String(Math.floor(presSeconds / 60)).padStart(2, '0');
+      const secs = String(presSeconds % 60).padStart(2, '0');
+      const el = document.getElementById('pres-timer');
+      if (el) el.textContent = `${mins}:${secs}`;
+    }, 1000);
+  }
+
+  function togglePresenterTimer() {
+    presTimerRunning = !presTimerRunning;
+    const btn = document.getElementById('pres-timer-btn');
+    if (btn) btn.textContent = presTimerRunning ? 'توقف' : 'ادامه';
+  }
+
+  function resetPresenterTimer() {
+    presSeconds = 0;
+    const el = document.getElementById('pres-timer');
+    if (el) el.textContent = '00:00';
+  }
+
   function updateHUD() {
     const numStr = String(currentSlide + 1).padStart(2, '0');
     document.getElementById('hud-slide-num').textContent = `${numStr} / ${totalSlides}`;
@@ -1593,9 +2492,13 @@
     document.querySelectorAll('.overview-item').forEach((el, i) => {
       el.classList.toggle('current', i === currentSlide);
     });
+
+    if (isPresenterMode) {
+      renderPresenterScriptPanel();
+    }
   }
 
-  function goToSlide(index) {
+  function goToSlide(index, silentSync = false) {
     if (index < 0 || index >= totalSlides || index === currentSlide) return;
     const direction = index > currentSlide ? 'next' : 'prev';
 
@@ -1611,28 +2514,25 @@
     slides[currentSlide].classList.add('active');
     updateHUD();
     update3DSceneForSlide(currentSlide);
+    if (!silentSync) broadcastPresentationState();
   }
 
   // حرکت به جلو (با کلید فلش چپ یا Space): ابتدا گام‌های داخلی اسلایدهای ۶، ۷، ۸ و ۱۱ را طی می‌کند
   function handleStepForward() {
     if (isOverviewOpen) return;
 
-    // اسلاید ۶ (index 5): جابه‌جایی بین ۵ باکس SVS
     if (currentSlide === 5 && currentSVS < 4) {
       highlightSVS(currentSVS + 1);
       return;
     }
-    // اسلاید ۷ (index 6): جابه‌جایی نرم بین ۷ اصل راهنما
     if (currentSlide === 6 && currentPrinciple < 6) {
       selectPrinciple(currentPrinciple + 1);
       return;
     }
-    // اسلاید ۸ (index 7): جابه‌جایی بین ۶ رویه ITIL
     if (currentSlide === 7 && currentPractice < 5) {
       selectPractice(currentPractice + 1);
       return;
     }
-    // اسلاید ۱۱ (index 10): جابه‌جایی نرم بین ۶ استپ سناریو
     if (currentSlide === 10 && currentTimeline < 5) {
       selectTimelineStep(currentTimeline + 1);
       return;
@@ -1675,12 +2575,42 @@
   }
 
   function toggleFullscreen() {
-    if (!document.fullscreenElement) {
-      document.documentElement.requestFullscreen().catch(() => {});
+    if (!getFullscreenElement()) {
+      requestFullscreenSafe();
     } else {
-      if (document.exitFullscreen) document.exitFullscreen();
+      exitFullscreenSafe();
     }
   }
+
+  // دابل‌کلیک روی شماره اسلاید برای باز کردن نمای اسکریپت لپ‌تاپ
+  document.getElementById('hud-slide-num').addEventListener('dblclick', () => {
+    if (!isPresenterMode) openPresenterWindow();
+  });
+
+  // پشتیبانی از ژست لمسی Swipe روی گوشی و تبلت
+  let touchStartX = 0;
+  let touchStartY = 0;
+  let touchStartedOnInteractive = false;
+
+  stageEl.addEventListener('touchstart', (e) => {
+    if (e.touches.length !== 1) return;
+    touchStartX = e.touches[0].clientX;
+    touchStartY = e.touches[0].clientY;
+    touchStartedOnInteractive = Boolean(e.target.closest('button, [onclick], .overview-item'));
+  }, { passive: true });
+
+  stageEl.addEventListener('touchend', (e) => {
+    if (touchStartedOnInteractive || e.changedTouches.length !== 1) return;
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    const dy = e.changedTouches[0].clientY - touchStartY;
+    if (Math.abs(dx) > 55 && Math.abs(dx) > Math.abs(dy) * 1.4) {
+      if (dx < 0) {
+        handleStepForward();
+      } else {
+        handleStepBackward();
+      }
+    }
+  }, { passive: true });
 
   // کنترل‌های کیبورد سفارشی
   window.addEventListener('keydown', (e) => {
@@ -1696,6 +2626,15 @@
       e.preventDefault();
       toggleFullscreen();
       return;
+    }
+
+    // کلید P یا S برای باز کردن نمای ارائه‌دهنده و اسکریپت روی لپ‌تاپ (بدون نمایش روی پروژکتور)
+    if (!e.ctrlKey && !e.altKey && !e.metaKey && (e.key === 'p' || e.key === 'P' || e.key === 's' || e.key === 'S')) {
+      if (!isPresenterMode) {
+        e.preventDefault();
+        openPresenterWindow();
+        return;
+      }
     }
 
     if (isOverviewOpen) return;
@@ -1715,12 +2654,9 @@
     }
 
     switch (e.key) {
-      // فلش چپ، اسپیس و کلید S = رفتن به بعدی (مطابق جهت RTL فارسی)
+      // فلش چپ = رفتن به بعدی (مطابق جهت RTL فارسی)
       case 'ArrowLeft':
       case ' ':
-      case 's':
-      case 'S':
-      case 'س':
         e.preventDefault();
         handleStepForward();
         break;
@@ -1749,7 +2685,7 @@
 
   // Slide 02: شبیه‌سازی اختلال و بازگردانی شبکه
   let s2Disrupted = true;
-  function toggleSlide2Disruption() {
+  function toggleSlide2Disruption(silentSync = false) {
     s2Disrupted = !s2Disrupted;
     const cards = document.querySelectorAll('.s2-service-card');
     const badges = document.querySelectorAll('.s2-badge');
@@ -1778,25 +2714,30 @@
       dot.className = 'w-3 h-3 rounded-full bg-teal pulse-dot';
     }
     state3D.s2Disrupted = s2Disrupted;
+    if (!silentSync) broadcastPresentationState();
   }
 
-  // Slide 05: تغییر وضعیت صفحه شنی کیماتیک (کلید 1 = بدون ITIL / کلید 2 = با ITIL)
-  function setSlide5Mode(mode) {
+  // Slide 05: تغییر وضعیت لپ‌تاپ دانشگاه (کلید 1 = بدون ITIL / کلید 2 = با ITIL)
+  function setSlide5Mode(mode, silentSync = false) {
     const isChaos = mode === 'chaos';
     document.getElementById('btn-s5-chaos').classList.toggle('active-mode', isChaos);
     document.getElementById('btn-s5-order').classList.toggle('active-mode', !isChaos);
     document.getElementById('s5-card-chaos').classList.toggle('keynote-card-active', isChaos);
     document.getElementById('s5-card-order').classList.toggle('keynote-card-active', !isChaos);
     state3D.s5Order = !isChaos;
+    if (isPresenterMode) renderPresenterScriptPanel();
+    if (!silentSync) broadcastPresentationState();
   }
 
   // Slide 06: SVS انتخاب جزء حلقه
-  function highlightSVS(idx) {
+  function highlightSVS(idx, silentSync = false) {
     currentSVS = idx;
     document.querySelectorAll('.svs-item').forEach((el, i) => {
       el.classList.toggle('keynote-card-active', i === idx);
     });
     state3D.svsActiveIndex = idx;
+    if (isPresenterMode) renderPresenterScriptPanel();
+    if (!silentSync) broadcastPresentationState();
   }
 
   // Slide 07: ۷ اصل راهنما با انیمیشن نرم جابه‌جایی
@@ -1810,12 +2751,11 @@
     { en: 'Optimize and Automate', fa: 'بهینه‌سازی و خودکارسازی', desc: 'اول فرایندها رو بهینه و شفاف می‌کنیم و بعد کارهای تکراری رو برای سرعت و دقت بیشتر خودکار می‌کنیم.' }
   ];
 
-  function selectPrinciple(idx) {
+  function selectPrinciple(idx, silentSync = false) {
     currentPrinciple = idx;
     const p = principlesData[idx];
     const spotlight = document.getElementById('principle-spotlight');
 
-    // انیمیشن نرم هنگام جابه‌جایی بین اصول (مشابه اسلاید ۱۱)
     spotlight.classList.add('step-switching');
     setTimeout(() => {
       document.getElementById('p-badge').textContent = `اصل ${idx + 1} از ۷`;
@@ -1831,19 +2771,23 @@
       btn.classList.toggle('keynote-card', i !== idx);
     });
     state3D.principleIndex = idx;
+    if (isPresenterMode) renderPresenterScriptPanel();
+    if (!silentSync) broadcastPresentationState();
   }
 
   // Slide 08: رویه‌های ITIL
-  function selectPractice(idx) {
+  function selectPractice(idx, silentSync = false) {
     currentPractice = idx;
     document.querySelectorAll('.practice-card').forEach((card, i) => {
       card.classList.toggle('keynote-card-active', i === idx);
     });
     state3D.practiceIndex = idx;
+    if (isPresenterMode) renderPresenterScriptPanel();
+    if (!silentSync) broadcastPresentationState();
   }
 
   // Slide 09: Incident vs Problem (کلید 1 و 2)
-  function setSlide9Mode(mode) {
+  function setSlide9Mode(mode, silentSync = false) {
     const isInc = mode === 'incident';
     document.getElementById('btn-mode-incident').classList.toggle('active-mode', isInc);
     document.getElementById('btn-mode-problem').classList.toggle('active-mode', !isInc);
@@ -1856,13 +2800,17 @@
       : 'وضعیت فعلی مدل: ترمیم گره ریشه در زیر سطح و جاری شدن نور ارزش در کل گیاه';
 
     state3D.s9Mode = mode;
+    if (isPresenterMode) renderPresenterScriptPanel();
+    if (!silentSync) broadcastPresentationState();
   }
 
   // Slide 10: Four Dimensions Assembly (کلید 1 و 2)
-  function setSlide10Mode(assembled) {
+  function setSlide10Mode(assembled, silentSync = false) {
     document.getElementById('btn-s10-1').classList.toggle('active-mode', assembled);
     document.getElementById('btn-s10-2').classList.toggle('active-mode', !assembled);
     state3D.s10Assembled = assembled;
+    if (isPresenterMode) renderPresenterScriptPanel();
+    if (!silentSync) broadcastPresentationState();
   }
 
   // Slide 11: Real-World Scenario Timeline با انیمیشن نرم
@@ -1875,7 +2823,7 @@
     { title: '۶. اصلاح برای ترم آینده (Continual Improvement)', time: 'NEXT TERM', desc: 'کوئری دیتابیس بازنویسی می‌شه، تست بار انجام می‌گیره و ظرفیت خودکار برای ترم‌های بعدی فعال می‌شه.' }
   ];
 
-  function selectTimelineStep(idx) {
+  function selectTimelineStep(idx, silentSync = false) {
     currentTimeline = idx;
     const item = timelineData[idx];
     const detailCard = document.getElementById('tl-detail-card');
@@ -1893,13 +2841,17 @@
       btn.classList.toggle('keynote-card', i !== idx);
     });
     state3D.timelineStep = idx;
+    if (isPresenterMode) renderPresenterScriptPanel();
+    if (!silentSync) broadcastPresentationState();
   }
 
   // Slide 14: Simplification (کلید 1 و 2)
-  function setSlide14Mode(simplified) {
+  function setSlide14Mode(simplified, silentSync = false) {
     document.getElementById('btn-s14-1').classList.toggle('active-mode', !simplified);
     document.getElementById('btn-s14-2').classList.toggle('active-mode', simplified);
     state3D.s14Simplified = simplified;
+    if (isPresenterMode) renderPresenterScriptPanel();
+    if (!silentSync) broadcastPresentationState();
   }
 
   /**
@@ -3293,6 +4245,18 @@
     initThreeJS();
     animate3D();
     updateHUD();
+    fitPresentationStage();
+
+    // همگام‌سازی اولیه در صورتی که پنجره دیگری از قبل باز باشد
+    try {
+      const saved = localStorage.getItem(SYNC_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (parsed && (Date.now() - parsed.timestamp) < 1000 * 60 * 30) {
+          applyRemoteState(parsed);
+        }
+      }
+    } catch (e) {}
   };
 </script>
 </body>
